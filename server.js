@@ -1,34 +1,31 @@
-const express = require('express');
 const path = require('path');
+const express = require('express');
+const cors = require('cors');
+const { PORT, momo } = require('./src/config/env');
+
 const app = express();
 
 // ---- Middleware ----
+app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// ---- CORS (dev convenience) ----
-app.use((req, res, next) => {
-  res.header('Access-Control-Allow-Origin', '*');
-  res.header('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-  res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
-  if(req.method === 'OPTIONS') return res.sendStatus(204);
-  next();
-});
+// ---- API Routes của Chiến (feature/payment) ----
+if (momo.mock) {
+  app.use('/api/payment/mock-momo', require('./src/routes/mockMomoRoutes'));
+}
+app.use('/api/payment', require('./src/routes/paymentRoutes'));
+app.use('/api/ticket',  require('./src/routes/ticketRoutes'));
+app.use('/api/qr',      require('./src/routes/qrRoutes'));
+app.use('/api/checkin', require('./src/routes/checkinRoutes'));
+app.use('/api/admin',   require('./src/routes/adminRoutes'));
 
-// ---- Serve static files from public/ ----
-app.use(express.static(path.join(__dirname, 'public')));
-
-// ---- API Routes ----
-app.get('/api/health', (req, res) => {
-  res.json({ status: 'ok', timestamp: new Date().toISOString(), service: 'Smart Booking System' });
-});
-
-// GET /api/slots?venueId&date
+// ---- GET /api/slots?venueId&date ----
 // TODO(Core Booking – Hiếu): thay bằng query MongoDB thật
-// Hiện tại trả mock để frontend không bị lỗi khi Hiếu chưa push
+// Hiện trả mock để frontend chạy được khi Hiếu chưa push
 app.get('/api/slots', (req, res) => {
   const { venueId, date } = req.query;
-  if(!venueId || !date) {
+  if (!venueId || !date) {
     return res.status(400).json({ error: 'Thiếu venueId hoặc date' });
   }
   res.json({
@@ -50,36 +47,59 @@ app.get('/api/slots', (req, res) => {
       { start: '19:00', end: '20:00', status: 'available' },
       { start: '20:00', end: '21:00', status: 'maintenance' },
       { start: '21:00', end: '22:00', status: 'maintenance' },
-    ]
+    ],
   });
 });
 
-// POST /api/bookings  — TODO(Core Booking – Hiếu): implement thật
-// POST /api/payment/* — handled by feature/payment (Chiến)
-// POST /api/checkin   — handled by feature/payment (Chiến)
-// GET  /api/admin/*   — handled by feature/payment (Chiến)
-
-// ---- Serve admin-login.html at /admin-login ----
-app.get('/admin-login', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'admin-login.html'));
+// ---- POST /api/bookings ----
+// TODO(Core Booking – Hiếu): implement thật với model Booking + kiểm tra trùng lịch + Redis
+// Stub tạm để frontend không văng lỗi khi Hiếu chưa xong
+app.post('/api/bookings', (req, res) => {
+  const { venue, date, slots, customer } = req.body || {};
+  if (!venue || !date || !slots || !customer) {
+    return res.status(400).json({ error: 'Thiếu thông tin đặt lịch' });
+  }
+  const bookingId = 'BK-' + Date.now().toString(36).toUpperCase();
+  const bookingCode = 'SB-' + Math.random().toString(36).toUpperCase().slice(2, 8);
+  res.status(201).json({
+    success: true,
+    bookingId,
+    bookingCode,
+    message: 'Đặt lịch thành công! (stub — chờ Core Booking)',
+    data: { bookingId, bookingCode, venue, date, slots, customer, createdAt: new Date().toISOString() },
+  });
 });
 
-// ---- Fallback: serve index.html for all non-API routes ----
+// ---- Health check ----
+app.get('/api/health', (req, res) =>
+  res.json({ status: 'ok', time: new Date().toISOString(), service: 'Smart Booking System' })
+);
+
+// ---- Serve static files (Sơn's HTML pages + admin-stats.html của Chiến) ----
+app.use(express.static(path.join(__dirname, 'public')));
+
+// ---- 404 cho API không tồn tại ----
+app.use('/api', (req, res) => res.status(404).json({ error: 'API endpoint không tồn tại' }));
+
+// ---- Fallback: SPA – trả index.html cho tất cả non-API routes ----
 app.use((req, res) => {
-  if(req.path.startsWith('/api/')) {
-    return res.status(404).json({ error: 'API endpoint không tồn tại' });
-  }
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
 // ---- Start server ----
-const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
-  console.log(`\n🚀 Smart Booking System đang chạy tại: http://localhost:${PORT}`);
-  console.log(`📅 Calendar:     http://localhost:${PORT}/index.html`);
-  console.log(`💳 Checkout:     http://localhost:${PORT}/checkout.html`);
-  console.log(`🔐 Admin Login:  http://localhost:${PORT}/admin-login.html`);
-  console.log(`📊 Admin Stats:  http://localhost:${PORT}/admin-stats.html`);
-  console.log(`🛡️  Admin Scan:   http://localhost:${PORT}/admin-scan.html`);
-  console.log(`❤️  Health API:   http://localhost:${PORT}/api/health\n`);
-});
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`\n🚀 Smart Booking System đang chạy tại: http://localhost:${PORT}`);
+    console.log(`📅 Calendar:     http://localhost:${PORT}/index.html`);
+    console.log(`💳 Checkout:     http://localhost:${PORT}/checkout.html`);
+    console.log(`🔐 Admin Login:  http://localhost:${PORT}/admin-login.html`);
+    console.log(`📊 Admin Stats:  http://localhost:${PORT}/admin-stats.html`);
+    console.log(`🛡️  Admin Scan:   http://localhost:${PORT}/admin-scan.html`);
+    console.log(`❤️  Health API:   http://localhost:${PORT}/api/health`);
+    console.log(momo.mock
+      ? '⚠️  MoMo: chế độ GIẢ LẬP (MOMO_MOCK=true)\n'
+      : `💜 MoMo IPN URL: ${momo.ipnUrl}\n`);
+  });
+}
+
+module.exports = app;

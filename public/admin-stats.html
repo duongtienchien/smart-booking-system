@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Admin · Thống kê | Smart Booking System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+  /* Design tokens — giống public/css/style.css của Sơn để ghép vào không lệch giao diện */
+  :root{
+    --color-primary:#6C63FF;--color-primary-light:#A89CFF;--chart:#7C74FF;
+    --color-success:#22C55E;--color-warning:#F59E0B;--color-danger:#EF4444;--color-info:#38BDF8;
+    --bg-base:#0D0F1A;--bg-surface:#141624;--bg-card:#1C1F35;--bg-elevated:#242742;
+    --text-primary:#F0F2FF;--text-secondary:#9CA3AF;--text-muted:#6B7280;
+    --border-subtle:rgba(255,255,255,.08);--border-normal:rgba(255,255,255,.14);
+    --radius-sm:8px;--radius-md:14px;--radius-lg:20px;--radius-full:9999px;
+    --font-main:'Be Vietnam Pro','Inter',system-ui,sans-serif;
+  }
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:var(--font-main);background:var(--bg-base);color:var(--text-primary);min-height:100vh;line-height:1.5;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1200px;margin:0 auto;padding:28px 24px 64px}
+  button,select,input{font:inherit;color:inherit}
+
+  /* Header */
+  .top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:24px}
+  .badge{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;background:rgba(239,68,68,.15);border:1px solid rgba(239,68,68,.3);border-radius:var(--radius-full);font-size:.75rem;font-weight:600;color:var(--color-danger);margin-bottom:8px}
+  h1{font-size:1.75rem;font-weight:800;letter-spacing:-.02em}
+  .sub{color:var(--text-secondary);font-size:.9rem;margin-top:2px}
+  .controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .seg{display:inline-flex;background:var(--bg-surface);border:1px solid var(--border-subtle);border-radius:var(--radius-full);padding:3px}
+  .seg button{background:none;border:0;padding:6px 14px;border-radius:var(--radius-full);cursor:pointer;color:var(--text-secondary);font-size:.85rem;font-weight:600}
+  .seg button[aria-pressed="true"]{background:var(--color-primary);color:#fff}
+  .btn{background:var(--bg-elevated);border:1px solid var(--border-normal);border-radius:var(--radius-sm);padding:7px 14px;cursor:pointer;font-size:.85rem;font-weight:600}
+  .btn:hover{border-color:var(--color-primary-light)}
+  .updated{font-size:.75rem;color:var(--text-muted)}
+
+  /* Cards */
+  .card{background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:var(--radius-lg);padding:20px}
+  .card h2{font-size:1rem;font-weight:700}
+  .card .hint{font-size:.8rem;color:var(--text-muted)}
+  .card-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:14px}
+
+  /* KPI */
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:16px}
+  .kpi .label{font-size:.8rem;color:var(--text-secondary);font-weight:500}
+  .kpi .value{font-size:1.6rem;font-weight:800;letter-spacing:-.02em;margin-top:4px;font-variant-numeric:tabular-nums}
+  .kpi .note{font-size:.75rem;color:var(--text-muted);margin-top:2px}
+
+  .grid2{display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-bottom:16px}
+  @media (max-width:900px){.grid2{grid-template-columns:1fr}}
+
+  /* Bar chart */
+  .chart{position:relative}
+  .chart svg{display:block;width:100%;height:260px;overflow:visible}
+  .chart .grid line{stroke:var(--border-subtle);stroke-width:1}
+  .chart text{fill:var(--text-muted);font-size:11px;font-family:var(--font-main)}
+  .chart .bar{fill:var(--chart)}
+  .chart .hit{fill:transparent;cursor:pointer}
+  .chart .hit:hover + .bar,.chart .bar.active{fill:var(--color-primary-light)}
+  .tip{position:absolute;pointer-events:none;background:var(--bg-elevated);border:1px solid var(--border-normal);border-radius:var(--radius-sm);padding:8px 10px;font-size:.8rem;white-space:nowrap;box-shadow:0 6px 24px rgba(0,0,0,.4);transform:translate(-50%,-100%);margin-top:-8px;display:none;z-index:5}
+  .tip b{display:block;font-size:.95rem}
+  .tip span{color:var(--text-secondary)}
+
+  /* Venue bars */
+  .vrow{margin-bottom:14px}
+  .vrow .vtop{display:flex;justify-content:space-between;font-size:.85rem;margin-bottom:5px;gap:8px}
+  .vrow .vtop span:last-child{font-variant-numeric:tabular-nums;color:var(--text-secondary)}
+  .track{height:10px;background:var(--bg-surface);border-radius:var(--radius-full);overflow:hidden}
+  .fill{height:100%;background:var(--chart);border-radius:var(--radius-full);min-width:4px}
+
+  /* Status chips */
+  .statuses{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:16px}
+  .st{display:flex;align-items:center;gap:10px;background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:var(--radius-md);padding:12px 14px}
+  .st .ico{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:.9rem;flex:none}
+  .st .n{font-size:1.2rem;font-weight:800;font-variant-numeric:tabular-nums}
+  .st .l{font-size:.78rem;color:var(--text-secondary)}
+
+  /* Table */
+  .filters{display:flex;flex-wrap:wrap;gap:10px}
+  .filters input,.filters select{background:var(--bg-surface);border:1px solid var(--border-normal);border-radius:var(--radius-sm);padding:7px 10px;font-size:.85rem}
+  .filters input{min-width:220px}
+  .table-wrap{overflow-x:auto;margin-top:12px}
+  table{width:100%;border-collapse:collapse;font-size:.85rem}
+  th{text-align:left;color:var(--text-muted);font-weight:600;font-size:.75rem;text-transform:uppercase;letter-spacing:.04em;padding:8px 10px;border-bottom:1px solid var(--border-normal)}
+  td{padding:10px;border-bottom:1px solid var(--border-subtle);vertical-align:top}
+  td.num{text-align:right;font-variant-numeric:tabular-nums}
+  th.num{text-align:right}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.8rem}
+  .muted{color:var(--text-muted)}
+  .pill{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:var(--radius-full);font-size:.75rem;font-weight:600;white-space:nowrap}
+  .empty{text-align:center;padding:40px 10px;color:var(--text-secondary)}
+  .empty .btn{margin-top:12px}
+  details{margin-top:10px}
+  summary{cursor:pointer;font-size:.8rem;color:var(--color-primary-light)}
+  details table{margin-top:8px}
+  .err{background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.3);color:#FCA5A5;border-radius:var(--radius-sm);padding:10px 14px;margin-bottom:16px;display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <div class="badge">🛡️ ADMIN</div>
+      <h1>Thống kê doanh thu</h1>
+      <div class="sub" id="rangeLabel">—</div>
+    </div>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Khoảng thời gian">
+        <button data-days="7" aria-pressed="true">7 ngày</button>
+        <button data-days="14" aria-pressed="false">14 ngày</button>
+        <button data-days="30" aria-pressed="false">30 ngày</button>
+      </div>
+      <button class="btn" id="refreshBtn">↻ Làm mới</button>
+      <span class="updated" id="updated"></span>
+    </div>
+  </div>
+
+  <div class="err" id="err"></div>
+
+  <div class="kpis" id="kpis"></div>
+  <div class="statuses" id="statuses"></div>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="card-head"><h2>Doanh thu theo ngày</h2><span class="hint">Đơn đã thanh toán · VNĐ</span></div>
+      <div class="chart" id="dayChart"></div>
+      <details><summary>Xem dạng bảng</summary><div id="dayTable"></div></details>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Theo sân / phòng</h2><span class="hint">Doanh thu</span></div>
+      <div id="venues"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <h2>Đơn hàng gần đây</h2>
+      <div class="filters">
+        <input id="q" type="search" placeholder="Tìm mã đơn, tên, email, sân…" aria-label="Tìm kiếm đơn"/>
+        <select id="statusFilter" aria-label="Lọc trạng thái">
+          <option value="">Tất cả trạng thái</option>
+          <option value="PENDING">Chờ thanh toán</option>
+          <option value="PAID">Đã thanh toán</option>
+          <option value="CHECKED_IN">Đã check-in</option>
+          <option value="FAILED">Thất bại</option>
+        </select>
+      </div>
+    </div>
+    <div class="table-wrap" id="orders"></div>
+  </div>
+</div>
+
+<script>
+'use strict';
+const STATUS = {
+  PENDING:    { label: 'Chờ thanh toán', icon: '⏳', color: '#F59E0B' },
+  PAID:       { label: 'Đã thanh toán',  icon: '💳', color: '#38BDF8' },
+  CHECKED_IN: { label: 'Đã check-in',    icon: '✅', color: '#22C55E' },
+  FAILED:     { label: 'Thất bại',       icon: '✖',  color: '#EF4444' },
+};
+let days = 7;
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const vnd = (n) => Number(n || 0).toLocaleString('vi-VN') + ' đ';
+const short = (n) => n >= 1e6 ? (n / 1e6).toLocaleString('vi-VN', { maximumFractionDigits: 1 }) + 'tr'
+                  : n >= 1e3 ? Math.round(n / 1e3) + 'k' : String(n);
+const pct = (x) => (x * 100).toLocaleString('vi-VN', { maximumFractionDigits: 0 }) + '%';
+const dm = (iso) => { const [, m, d] = iso.split('-'); return `${d}/${m}`; };
+const dt = (iso) => iso ? new Date(iso).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
+
+async function api(path) {
+  const r = await fetch(path);
+  if (!r.ok) throw new Error(`${path} → HTTP ${r.status}`);
+  return r.json();
+}
+
+function showError(msg) { const e = $('err'); e.textContent = msg; e.style.display = msg ? 'block' : 'none'; }
+
+/* ---------- KPI + trạng thái ---------- */
+function renderKpis(s, range) {
+  $('rangeLabel').textContent = `Từ ${dm(range.from)} đến ${dm(range.to)} · ${s.totalOrders} đơn`;
+  const items = [
+    ['Doanh thu', vnd(s.revenue), `${s.paidOrders} đơn đã thanh toán`],
+    ['Giá trị TB / đơn', vnd(s.avgOrderValue), 'trên đơn đã thanh toán'],
+    ['Tỉ lệ check-in', pct(s.checkinRate), 'khách đã đến sân'],
+    ['Tỉ lệ thất bại', pct(s.failRate), 'huỷ hoặc lỗi thanh toán'],
+  ];
+  $('kpis').innerHTML = items.map(([l, v, n]) =>
+    `<div class="card kpi"><div class="label">${l}</div><div class="value">${v}</div><div class="note">${n}</div></div>`).join('');
+}
+
+function renderStatuses(by) {
+  $('statuses').innerHTML = Object.entries(STATUS).map(([k, s]) => `
+    <div class="st">
+      <div class="ico" style="background:${s.color}22;color:${s.color}" aria-hidden="true">${s.icon}</div>
+      <div><div class="n">${by[k] || 0}</div><div class="l">${s.label}</div></div>
+    </div>`).join('');
+}
+
+/* ---------- Biểu đồ cột doanh thu theo ngày (SVG, có tooltip) ---------- */
+function niceMax(v) {
+  if (v <= 0) return 100000;
+  const p = Math.pow(10, Math.floor(Math.log10(v)));
+  return [1, 2, 2.5, 5, 10].map((m) => m * p).find((x) => x >= v);
+}
+// Cột bo 4px ở đầu, đáy vuông bám trục
+function barPath(x, y, w, h) {
+  const r = Math.min(4, w / 2, h);
+  if (h <= 0) return '';
+  return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`;
+}
+
+function renderDayChart(rows) {
+  const el = $('dayChart');
+  const W = Math.max(el.clientWidth, 320), H = 260;
+  const m = { t: 10, r: 8, b: 26, l: 46 };
+  const iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const max = niceMax(Math.max(...rows.map((r) => r.revenue)));
+  const step = iw / rows.length;
+  const bw = Math.max(Math.min(step - 2, 36), 3); // khe 2px giữa các cột
+  const every = rows.length > 14 ? 5 : rows.length > 7 ? 2 : 1;
+
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Biểu đồ cột doanh thu theo ngày"><g class="grid">`;
+  for (let i = 0; i <= 4; i++) {
+    const y = m.t + ih - (ih * i) / 4;
+    svg += `<line x1="${m.l}" x2="${W - m.r}" y1="${y}" y2="${y}"/>`;
+    svg += `<text x="${m.l - 8}" y="${y + 4}" text-anchor="end">${short((max * i) / 4)}</text>`;
+  }
+  svg += `</g>`;
+  rows.forEach((r, i) => {
+    const cx = m.l + step * i + step / 2;
+    const h = (r.revenue / max) * ih;
+    const x = cx - bw / 2, y = m.t + ih - h;
+    svg += `<rect class="hit" data-i="${i}" x="${m.l + step * i}" y="${m.t}" width="${step}" height="${ih}"/>`;
+    svg += `<path class="bar" data-bar="${i}" d="${barPath(x, y, bw, h)}"/>`;
+    if (i % every === 0 || i === rows.length - 1) {
+      svg += `<text x="${cx}" y="${H - 8}" text-anchor="middle">${dm(r.date)}</text>`;
+    }
+  });
+  svg += `</svg><div class="tip" id="dayTip"></div>`;
+  el.innerHTML = svg;
+
+  const tip = $('dayTip');
+  el.querySelectorAll('.hit').forEach((hit) => {
+    hit.addEventListener('mouseenter', () => {
+      const i = Number(hit.dataset.i), r = rows[i];
+      el.querySelectorAll('.bar').forEach((b) => b.classList.toggle('active', b.dataset.bar == i));
+      const rect = el.getBoundingClientRect(), svgEl = el.querySelector('svg');
+      const scale = svgEl.getBoundingClientRect().width / W;
+      const cx = (m.l + step * i + step / 2) * scale;
+      const top = (m.t + ih - (r.revenue / max) * ih) * scale;
+      tip.innerHTML = `<span>${dm(r.date)}</span><b>${vnd(r.revenue)}</b><span>${r.orders} đơn</span>`;
+      tip.style.left = Math.min(Math.max(cx, 70), rect.width - 70) + 'px';
+      tip.style.top = top + 'px';
+      tip.style.display = 'block';
+    });
+  });
+  el.querySelector('svg').addEventListener('mouseleave', () => {
+    tip.style.display = 'none';
+    el.querySelectorAll('.bar').forEach((b) => b.classList.remove('active'));
+  });
+
+  $('dayTable').innerHTML = `<table><thead><tr><th>Ngày</th><th class="num">Số đơn</th><th class="num">Doanh thu</th></tr></thead><tbody>${
+    rows.map((r) => `<tr><td>${dm(r.date)}</td><td class="num">${r.orders}</td><td class="num">${vnd(r.revenue)}</td></tr>`).join('')
+  }</tbody></table>`;
+}
+
+/* ---------- Theo sân ---------- */
+function renderVenues(list) {
+  if (!list.length) { $('venues').innerHTML = '<div class="empty">Chưa có doanh thu</div>'; return; }
+  const max = list[0].revenue || 1;
+  $('venues').innerHTML = list.map((v) => `
+    <div class="vrow">
+      <div class="vtop"><span>${esc(v.name)}</span><span>${vnd(v.revenue)} · ${v.orders} đơn</span></div>
+      <div class="track"><div class="fill" style="width:${(v.revenue / max) * 100}%"></div></div>
+    </div>`).join('');
+}
+
+/* ---------- Bảng đơn ---------- */
+async function loadOrders() {
+  const qs = new URLSearchParams({ limit: 50 });
+  if ($('q').value.trim()) qs.set('q', $('q').value.trim());
+  if ($('statusFilter').value) qs.set('status', $('statusFilter').value);
+  const data = await api('/api/admin/orders?' + qs);
+  if (!data.orders.length) {
+    $('orders').innerHTML = `<div class="empty">Không có đơn nào phù hợp.</div>`;
+    return;
+  }
+  $('orders').innerHTML = `<table>
+    <thead><tr><th>Mã đơn</th><th>Khách hàng</th><th>Sân / phòng</th><th class="num">Số tiền</th><th>Trạng thái</th><th>Tạo lúc</th><th>Mail</th></tr></thead>
+    <tbody>${data.orders.map((o) => {
+      const s = STATUS[o.status] || { label: o.status, icon: '', color: '#9CA3AF' };
+      return `<tr>
+        <td class="mono">${esc(o.orderId)}${o.demo ? ' <span class="muted">(mẫu)</span>' : ''}</td>
+        <td>${esc(o.customerName)}<div class="muted">${esc(o.email)}</div></td>
+        <td>${esc(o.itemName)}</td>
+        <td class="num">${vnd(o.amount)}</td>
+        <td><span class="pill" style="background:${s.color}22;color:${s.color}">${s.icon} ${s.label}</span></td>
+        <td class="muted">${dt(o.createdAt)}</td>
+        <td>${o.emailSent ? '✅' : '<span class="muted">—</span>'}</td>
+      </tr>`; }).join('')}</tbody></table>
+    ${data.total > data.orders.length ? `<div class="muted" style="margin-top:8px;font-size:.8rem">Hiển thị ${data.orders.length}/${data.total} đơn</div>` : ''}`;
+}
+
+/* ---------- Tải toàn bộ ---------- */
+async function loadAll() {
+  try {
+    const stats = await api(`/api/admin/stats?days=${days}`);
+    showError('');
+    if (stats.summary.totalOrders === 0 && !$('q').value && !$('statusFilter').value) {
+      renderEmpty(stats);
+    } else {
+      renderKpis(stats.summary, stats.range);
+      renderStatuses(stats.byStatus);
+      renderDayChart(stats.revenueByDay);
+      renderVenues(stats.byVenue);
+    }
+    await loadOrders();
+    $('updated').textContent = 'Cập nhật ' + new Date().toLocaleTimeString('vi-VN');
+  } catch (e) {
+    showError('Không tải được dữ liệu: ' + e.message + '. Server có đang chạy không?');
+  }
+}
+
+function renderEmpty(stats) {
+  renderKpis(stats.summary, stats.range);
+  renderStatuses(stats.byStatus);
+  $('dayChart').innerHTML = `<div class="empty">Chưa có đơn nào trong khoảng này.<br/>
+    <button class="btn" id="seedBtn">Tạo dữ liệu mẫu để xem thử</button></div>`;
+  $('dayTable').innerHTML = '';
+  $('venues').innerHTML = '<div class="empty">Chưa có doanh thu</div>';
+  $('seedBtn').onclick = async () => {
+    const r = await fetch('/api/admin/demo-data', { method: 'POST' });
+    if (!r.ok) return showError('Không tạo được dữ liệu mẫu (chỉ dùng được ở môi trường dev).');
+    loadAll();
+  };
+}
+
+/* ---------- Sự kiện ---------- */
+document.querySelectorAll('.seg button').forEach((b) => b.addEventListener('click', () => {
+  days = Number(b.dataset.days);
+  document.querySelectorAll('.seg button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  loadAll();
+}));
+$('refreshBtn').onclick = loadAll;
+$('statusFilter').onchange = loadOrders;
+let t; $('q').oninput = () => { clearTimeout(t); t = setTimeout(loadOrders, 250); };
+let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(loadAll, 200); });
+setInterval(loadAll, 15000); // tự làm mới mỗi 15 giây
+
+loadAll();
+</script>
+</body>
+</html>
