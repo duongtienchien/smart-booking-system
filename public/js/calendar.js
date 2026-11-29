@@ -25,11 +25,8 @@ const TIME_SLOTS_CONFIG = [
   { start: '21:00', end: '22:00' }
 ];
 
-// Simulate booked / maintenance slots (in real app, fetch from API)
-const MOCK_STATUS = {
-  booked: ['08:00', '09:00', '14:00', '17:00'],
-  maintenance: ['12:00', '21:00']
-};
+// Slot status fetched from real API — keyed by startTime e.g. { '08:00': 'booked', '21:00': 'maintenance' }
+let apiSlotStatus = {}; // populated by fetchSlots()
 
 // ---- State ----
 let state = {
@@ -79,7 +76,7 @@ function selectVenue(id) {
   state.selectedVenue = VENUES.find(v=>v.id===id);
   state.selectedSlots = [];
   renderVenues();
-  renderTimeGrid();
+  fetchSlots(); // calls renderTimeGrid() after API responds
   updateSummary();
   updateVenueLabel();
   showToast('info','Đã chọn sân', `${state.selectedVenue.icon} ${state.selectedVenue.name} – ${formatMoney(state.selectedVenue.price)}đ/giờ`);
@@ -131,7 +128,7 @@ function selectDate(date) {
   state.selectedDate = date;
   state.selectedSlots = [];
   renderCalendar();
-  renderTimeGrid();
+  fetchSlots(); // calls renderTimeGrid() after API responds
   updateSummary();
   document.getElementById('displayDate').textContent = formatDateVi(date);
 }
@@ -147,11 +144,35 @@ document.getElementById('nextMonth').addEventListener('click', () => {
   renderCalendar();
 });
 
+// ---- Fetch real slot status from API ----
+async function fetchSlots() {
+  const venueId = state.selectedVenue.id;
+  const date = state.selectedDate.toISOString().slice(0, 10);
+  const timeGrid = document.getElementById('timeGrid');
+
+  // Show loading skeleton
+  timeGrid.innerHTML = Array(8).fill(
+    '<div class="time-slot available" style="min-height:72px;"><div class="skeleton" style="height:14px;width:70%;margin:0 auto 6px;border-radius:4px;"></div><div class="skeleton" style="height:10px;width:50%;margin:0 auto;border-radius:4px;"></div></div>'
+  ).join('');
+
+  try {
+    const res = await fetch(`/api/slots?venueId=${encodeURIComponent(venueId)}&date=${date}`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    // Build lookup map: { '08:00': 'booked', ... }
+    apiSlotStatus = {};
+    (data.slots || []).forEach(s => { apiSlotStatus[s.start] = s.status; });
+  } catch (err) {
+    showToast('warning', 'Không tải được lịch', 'Đang hiển thị dữ liệu tạm. Vui lòng thử lại.');
+    // Fall back: mark all as available
+    apiSlotStatus = {};
+  }
+  renderTimeGrid();
+}
+
 // ---- Time Grid ----
 function getSlotStatus(startTime) {
-  if(MOCK_STATUS.maintenance.includes(startTime)) return 'maintenance';
-  if(MOCK_STATUS.booked.includes(startTime)) return 'booked';
-  return 'available';
+  return apiSlotStatus[startTime] || 'available';
 }
 
 function renderTimeGrid() {
@@ -261,10 +282,10 @@ function proceedToCheckout() {
 function init() {
   renderVenues();
   renderCalendar();
-  renderTimeGrid();
   updateSummary();
   updateVenueLabel();
   document.getElementById('displayDate').textContent = formatDateVi(state.selectedDate);
+  fetchSlots(); // load slots from real API on startup
 }
 
 init();

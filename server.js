@@ -10,24 +10,30 @@ app.use(express.urlencoded({ extended: true }));
 app.use((req, res, next) => {
   res.header('Access-Control-Allow-Origin', '*');
   res.header('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+  if(req.method === 'OPTIONS') return res.sendStatus(204);
   next();
 });
 
 // ---- Serve static files from public/ ----
 app.use(express.static(path.join(__dirname, 'public')));
 
-// ---- API Routes (placeholder — expand as needed) ----
+// ---- API Routes ----
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString(), service: 'Smart Booking System' });
 });
 
-// GET /api/slots?venueId=san-cau-long&date=2026-10-12
+// GET /api/slots?venueId&date
+// TODO(Core Booking – Hiếu): thay bằng query MongoDB thật
+// Hiện tại trả mock để frontend không bị lỗi khi Hiếu chưa push
 app.get('/api/slots', (req, res) => {
   const { venueId, date } = req.query;
-  // Mock response — replace with real DB queries
+  if(!venueId || !date) {
+    return res.status(400).json({ error: 'Thiếu venueId hoặc date' });
+  }
   res.json({
-    venueId: venueId || 'san-cau-long',
-    date: date || new Date().toISOString().slice(0, 10),
+    venueId,
+    date,
     slots: [
       { start: '06:00', end: '07:00', status: 'available' },
       { start: '07:00', end: '08:00', status: 'available' },
@@ -48,35 +54,17 @@ app.get('/api/slots', (req, res) => {
   });
 });
 
-// POST /api/bookings — create a booking
-app.post('/api/bookings', (req, res) => {
-  const { venue, date, slots, customer, paymentMethod } = req.body;
-  if(!venue || !date || !slots || !customer) {
-    return res.status(400).json({ error: 'Thiếu thông tin đặt lịch' });
-  }
-  const code = 'SB-' + Math.random().toString(36).toUpperCase().slice(2, 8);
-  res.status(201).json({
-    success: true,
-    bookingCode: code,
-    message: 'Đặt lịch thành công!',
-    data: { code, venue, date, slots, customer, paymentMethod, createdAt: new Date().toISOString() }
-  });
+// POST /api/bookings  — TODO(Core Booking – Hiếu): implement thật
+// POST /api/payment/* — handled by feature/payment (Chiến)
+// POST /api/checkin   — handled by feature/payment (Chiến)
+// GET  /api/admin/*   — handled by feature/payment (Chiến)
+
+// ---- Serve admin-login.html at /admin-login ----
+app.get('/admin-login', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'admin-login.html'));
 });
 
-// POST /api/checkin — verify a QR ticket
-app.post('/api/checkin', (req, res) => {
-  const { code } = req.body;
-  if(!code) return res.status(400).json({ error: 'Thiếu mã đặt lịch' });
-  // Mock validation — integrate with real DB
-  const valid = code.startsWith('SB-');
-  if(valid) {
-    res.json({ success: true, message: 'Check-in thành công!', code, checkedAt: new Date().toISOString() });
-  } else {
-    res.status(404).json({ success: false, message: 'Mã đặt lịch không hợp lệ', code });
-  }
-});
-
-// ---- Fallback: serve index.html for all non-API routes (Express 5 syntax) ----
+// ---- Fallback: serve index.html for all non-API routes ----
 app.use((req, res) => {
   if(req.path.startsWith('/api/')) {
     return res.status(404).json({ error: 'API endpoint không tồn tại' });
@@ -88,8 +76,10 @@ app.use((req, res) => {
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
   console.log(`\n🚀 Smart Booking System đang chạy tại: http://localhost:${PORT}`);
-  console.log(`📅 Calendar:   http://localhost:${PORT}/index.html`);
-  console.log(`💳 Checkout:   http://localhost:${PORT}/checkout.html`);
-  console.log(`🛡️  Admin Scan: http://localhost:${PORT}/admin-scan.html`);
-  console.log(`❤️  Health API: http://localhost:${PORT}/api/health\n`);
+  console.log(`📅 Calendar:     http://localhost:${PORT}/index.html`);
+  console.log(`💳 Checkout:     http://localhost:${PORT}/checkout.html`);
+  console.log(`🔐 Admin Login:  http://localhost:${PORT}/admin-login.html`);
+  console.log(`📊 Admin Stats:  http://localhost:${PORT}/admin-stats.html`);
+  console.log(`🛡️  Admin Scan:   http://localhost:${PORT}/admin-scan.html`);
+  console.log(`❤️  Health API:   http://localhost:${PORT}/api/health\n`);
 });

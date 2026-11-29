@@ -70,7 +70,7 @@
     <div class="navbar-links">
       <a href="/index.html" id="nav-calendar">📅 Đặt lịch</a>
       <a href="/checkout.html" class="active" id="nav-checkout">🛒 Thanh toán</a>
-      <a href="/admin-scan.html" id="nav-admin">🛡️ Admin</a>
+      <a href="/admin-login.html" id="nav-admin">🛡️ Admin</a>
     </div>
   </div>
 </nav>
@@ -148,17 +148,17 @@
     <div class="glass-card" style="padding:28px;">
       <h3 style="margin-bottom:20px;font-size:1.1rem;">💳 Phương thức thanh toán</h3>
       <div class="pay-methods" id="payMethods">
-        <div class="pay-card selected" data-method="vietqr" onclick="selectPayMethod(this,'vietqr')">
+        <div class="pay-card selected" data-method="momo" onclick="selectPayMethod(this,'momo')">
+          <div class="pay-radio"></div>
+          <div class="pay-icon">💜</div>
+          <div><div class="pay-label">Ví MoMo</div><div class="pay-desc">Thanh toán qua ứng dụng MoMo — tự động xác nhận</div></div>
+          <div class="pay-tag"><span class="badge badge-primary">Nhanh</span></div>
+        </div>
+        <div class="pay-card" data-method="vietqr" onclick="selectPayMethod(this,'vietqr')">
           <div class="pay-radio"></div>
           <div class="pay-icon">🏦</div>
           <div><div class="pay-label">Chuyển khoản VietQR</div><div class="pay-desc">Quét mã QR — Hỗ trợ 40+ ngân hàng</div></div>
           <div class="pay-tag"><span class="badge badge-success">Phổ biến</span></div>
-        </div>
-        <div class="pay-card" data-method="momo" onclick="selectPayMethod(this,'momo')">
-          <div class="pay-radio"></div>
-          <div class="pay-icon">💜</div>
-          <div><div class="pay-label">Ví MoMo</div><div class="pay-desc">Thanh toán qua ứng dụng MoMo</div></div>
-          <div class="pay-tag"><span class="badge badge-primary">Nhanh</span></div>
         </div>
         <div class="pay-card" data-method="cash" onclick="selectPayMethod(this,'cash')">
           <div class="pay-radio"></div>

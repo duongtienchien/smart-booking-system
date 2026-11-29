@@ -1,7 +1,8 @@
 ﻿/* =====================================================
    checkout.js — Smart Booking System
    Handles: Order summary load, payment method switch,
-            VietQR generation, countdown timer, booking confirmation
+            VietQR generation, countdown timer,
+            POST /api/bookings → POST /api/payment/create-momo → redirect payUrl
    ===================================================== */
 
 'use strict';
@@ -11,12 +12,6 @@ function formatMoney(n) { return n.toLocaleString('vi-VN'); }
 function formatDateVi(d) {
   const days = ['Chủ nhật','Thứ hai','Thứ ba','Thứ tư','Thứ năm','Thứ sáu','Thứ bảy'];
   return `${days[d.getDay()]}, ${d.getDate().toString().padStart(2,'0')}/${(d.getMonth()+1).toString().padStart(2,'0')}/${d.getFullYear()}`;
-}
-function generateBookingCode() {
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  let code = 'SB-';
-  for(let i=0;i<6;i++) code += chars[Math.floor(Math.random()*chars.length)];
-  return code;
 }
 function showToast(type, title, msg) {
   const icons = { success:'✅', error:'❌', warning:'⚠️', info:'ℹ️' };
@@ -29,12 +24,16 @@ function showToast(type, title, msg) {
   setTimeout(() => { t.classList.add('removing'); setTimeout(()=>t.remove(), 350); }, 3500);
 }
 
+function setButtonLoading(btn, loading, label = '✅ Xác nhận đặt lịch') {
+  btn.disabled = loading;
+  btn.innerHTML = loading ? '<div class="spinner"></div> Đang xử lý...' : label;
+}
+
 // ---- State ----
 let booking = null;
-let selectedMethod = 'vietqr';
+let selectedMethod = 'momo'; // default MoMo vì đó là luồng thật của Chiến
 let countdownInterval = null;
 let countdownSeconds = 600; // 10 min
-let bookingCode = '';
 
 // ---- Load booking from localStorage ----
 function loadBooking() {
@@ -175,48 +174,116 @@ function updateCountdownDisplay() {
   if(bar) bar.style.width = pct + '%';
 }
 
-// ---- Confirm Booking ----
-function confirmBooking() {
+// ---- Confirm Booking: POST /api/bookings → POST /api/payment/create-momo → redirect ----
+async function confirmBooking() {
   const name  = document.getElementById('fullName').value.trim();
   const phone = document.getElementById('phone').value.trim();
+  const email = document.getElementById('email').value.trim();
 
-  if(!name) { showToast('error','Thiếu thông tin','Vui lòng nhập họ và tên'); document.getElementById('fullName').focus(); return; }
+  if(!name) {
+    showToast('error','Thiếu thông tin','Vui lòng nhập họ và tên');
+    document.getElementById('fullName').focus(); return;
+  }
   if(!phone || !/^(0|\+84)[0-9]{8,10}$/.test(phone.replace(/\s/g,''))) {
     showToast('error','SĐT không hợp lệ','Vui lòng nhập số điện thoại đúng định dạng');
     document.getElementById('phone').focus(); return;
   }
 
-  // Simulate booking
   const btn = document.getElementById('confirmBtn');
-  btn.disabled = true;
-  btn.innerHTML = '<div class="spinner"></div> Đang xử lý...';
+  setButtonLoading(btn, true);
 
-  setTimeout(() => {
-    bookingCode = generateBookingCode();
-    clearInterval(countdownInterval);
-    localStorage.setItem('smartbook_confirmed', JSON.stringify({ ...booking, code: bookingCode, customer: { name, phone }, method: selectedMethod }));
-    localStorage.removeItem('smartbook_pending');
-    showConfirmModal();
-    btn.disabled = false;
-    btn.innerHTML = '✅ Xác nhận đặt lịch';
-  }, 1500);
+  try {
+    // ── Bước 1: Tạo đơn PENDING ──────────────────────────────────────
+    const bookingRes = await fetch('/api/bookings', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        venue:         booking.venue,
+        date:          booking.date,
+        slots:         booking.slots,
+        customer:      { name, phone, email },
+        paymentMethod: selectedMethod,
+        total:         booking.total
+      })
+    });
+
+    if(!bookingRes.ok) {
+      const err = await bookingRes.json().catch(()=>({}));
+      throw new Error(err.error || `Lỗi tạo đơn (HTTP ${bookingRes.status})`);
+    }
+    const bookingData = await bookingRes.json();
+    const bookingId = bookingData.bookingId || bookingData._id || bookingData.data?.code;
+
+    // ── Bước 2: Tạo link thanh toán MoMo ──────────────────────────────
+    if(selectedMethod === 'momo') {
+      const momoRes = await fetch('/api/payment/create-momo', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email:        email || `${phone}@smartbook.vn`,
+          customerName: name,
+          itemName:     `Đặt sân ${booking.venue.name} – ${new Date(booking.date).toLocaleDateString('vi-VN')}`,
+          amount:       booking.total,
+          bookingId:    bookingId
+        })
+      });
+
+      if(!momoRes.ok) {
+        const err = await momoRes.json().catch(()=>({}));
+        throw new Error(err.error || `Lỗi tạo thanh toán MoMo (HTTP ${momoRes.status})`);
+      }
+      const momoData = await momoRes.json();
+
+      clearInterval(countdownInterval);
+      localStorage.removeItem('smartbook_pending');
+
+      showToast('success','Chuyển sang MoMo...','Đang mở trang thanh toán');
+
+      if(momoData.payUrl) {
+        // Lưu orderId để sau có thể polling trạng thái
+        localStorage.setItem('smartbook_momo_order', JSON.stringify({
+          orderId: momoData.orderId,
+          bookingId,
+          venue: booking.venue,
+          date: booking.date,
+          slots: booking.slots,
+          total: booking.total,
+          customer: { name, phone, email }
+        }));
+        setTimeout(() => { window.location.href = momoData.payUrl; }, 500);
+      } else {
+        throw new Error('Không nhận được payUrl từ MoMo');
+      }
+
+    } else {
+      // VietQR / Cash: đơn đã tạo xong, hiển thị modal xác nhận
+      clearInterval(countdownInterval);
+      localStorage.removeItem('smartbook_pending');
+      showConfirmModal(bookingData);
+    }
+
+  } catch(err) {
+    console.error('[checkout] confirmBooking error:', err);
+    showToast('error','Có lỗi xảy ra', err.message || 'Vui lòng thử lại');
+    setButtonLoading(btn, false);
+  }
 }
 
-// ---- Confirm Modal ----
-function showConfirmModal() {
-  document.getElementById('ticketCode').textContent = bookingCode;
+// ---- Confirm Modal (dùng cho VietQR / Cash — MoMo tự redirect) ----
+function showConfirmModal(bookingData) {
+  const code = bookingData?.bookingCode || bookingData?.data?.code || '—';
+  document.getElementById('ticketCode').textContent = code;
   const d = new Date(booking.date);
   document.getElementById('ticketMeta').innerHTML = `${booking.venue.icon} ${booking.venue.name} &bull; ${formatDateVi(d)}<br>${booking.slots.map(s=>s.start+' – '+s.end).join(', ')} &bull; <strong>${formatMoney(booking.total)}đ</strong>`;
 
-  // Generate check-in QR
+  // Generate check-in QR — hiển thị code (khi có API thật sẽ là JWT từ /api/qr/:orderId)
   const canvas = document.getElementById('ticketQrCanvas');
   if(canvas && typeof QRious !== 'undefined') {
-    const qrData = JSON.stringify({ code: bookingCode, venue: booking.venue.id, date: booking.date, slots: booking.slots.map(s=>s.start) });
-    new QRious({ element: canvas, value: qrData, size: 180, background: '#ffffff', foreground: '#1C1F35', level: 'H' });
+    new QRious({ element: canvas, value: code, size: 180, background: '#ffffff', foreground: '#1C1F35', level: 'H' });
   }
 
   document.getElementById('confirmModal').classList.remove('hidden');
-  showToast('success','Đặt lịch thành công!', `Mã đặt lịch: ${bookingCode}`);
+  showToast('success','Đặt lịch thành công!', `Mã: ${code}`);
 }
 
 function closeModal() {
@@ -227,8 +294,9 @@ function closeModal() {
 function downloadTicket() {
   const canvas = document.getElementById('ticketQrCanvas');
   if(!canvas) return;
+  const code = document.getElementById('ticketCode').textContent || 'ticket';
   const link = document.createElement('a');
-  link.download = `SmartBook-${bookingCode}.png`;
+  link.download = `SmartBook-${code}.png`;
   link.href = canvas.toDataURL();
   link.click();
   showToast('info','Đã tải vé','Mã QR của bạn đã được lưu về máy');
