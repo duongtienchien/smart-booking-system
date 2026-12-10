@@ -26,10 +26,22 @@ function requireEnv(names) {
   }
 }
 
+const NODE_ENV = process.env.NODE_ENV || 'development';
+
+// Tài khoản admin (một tài khoản, đặt trong .env)
+const admin = {
+  username: process.env.ADMIN_USERNAME || 'admin',
+  password: process.env.ADMIN_PASSWORD || (NODE_ENV === 'production' ? '' : 'admin123'),
+  // Bí mật riêng để ký token đăng nhập — KHÁC TICKET_SECRET để vé QR không dùng làm token admin được
+  jwtSecret: process.env.ADMIN_JWT_SECRET || (NODE_ENV === 'production' ? '' : 'dev-admin-secret-doi-trong-env'),
+  tokenTtl: process.env.ADMIN_TOKEN_TTL || '8h',
+};
+
 module.exports = {
   PORT,
   BASE_URL,
-  NODE_ENV: process.env.NODE_ENV || 'development',
+  NODE_ENV,
   momo,
+  admin,
   requireEnv,
 };

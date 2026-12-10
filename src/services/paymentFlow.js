@@ -3,7 +3,7 @@
  * Được gọi từ cả IPN và trang return (sau khi đã xác minh với MoMo), nên phải idempotent:
  * gọi bao nhiêu lần cũng chỉ gửi mail 1 lần.
  */
-const { getOrder, updateOrder } = require('../store/orderStore');
+const { getOrder, updateOrder, syncBookingStatus } = require('../store/orderStore');
 const { generateTicketQR } = require('./qrService');
 const { sendTicketEmail } = require('./mailService');
 
@@ -27,7 +27,11 @@ const onPaymentSuccess = async ({ orderId, amount, transId }) => {
   inProgress.add(orderId);
   try {
     updateOrder(orderId, { status: 'PAID', transId, paidAt: new Date().toISOString() });
-    // TODO(Core Booking): Booking.updateOne({ code: orderId }, { status: 'PAID' }) + xoá giữ chỗ Redis
+    // Chốt các slot của đơn đặt sân: PENDING → PAID
+    if (order.bookingCode && syncBookingStatus(order.bookingCode, 'PAID') === 0) {
+      // Booking không còn PENDING (vd. đã hết hạn giữ chỗ) mà tiền vẫn về → cần admin xử lý / hoàn tiền
+      console.warn(`[payment] Đơn ${orderId} đã trả tiền nhưng booking ${order.bookingCode} không còn ở trạng thái PENDING`);
+    }
 
     const { token, qrDataUrl } = await generateTicketQR(orderId);
     updateOrder(orderId, { ticketToken: token });
@@ -55,7 +59,8 @@ const onPaymentFailed = ({ orderId, resultCode, message }) => {
   const order = getOrder(orderId);
   if (order && order.status === 'PENDING') {
     updateOrder(orderId, { status: 'FAILED', failReason: `${resultCode}: ${message}` });
-    // TODO(Core Booking): nhả slot đang giữ trong Redis
+    // Nhả slot: booking PENDING → FAILED để người khác đặt được
+    syncBookingStatus(order.bookingCode, 'FAILED');
   }
 };
 

@@ -1,12 +1,15 @@
 const express = require('express');
 const router = express.Router();
 const { verifyTicket } = require('../services/qrService');
-const { getOrder, updateOrder } = require('../store/orderStore');
+const { getOrder, updateOrder, syncBookingStatus } = require('../store/orderStore');
+const { requireAdmin } = require('../middleware/requireAdmin');
+
+// Chỉ admin (người quét vé ở cổng) mới được check-in
+router.use(requireAdmin);
 
 /**
  * Check-in bằng QR: POST /api/checkin
  * Body: { token }  — chính là chuỗi đọc được từ QR (scanner của Sơn gửi lên nguyên văn)
- * TODO: thêm middleware xác thực admin (JWT) trước khi deploy.
  */
 router.post('/', (req, res) => {
   const { token } = req.body || {};
@@ -24,7 +27,6 @@ router.post('/', (req, res) => {
     });
   }
 
-  // TODO(Core Booking): đổi sang Booking.findOneAndUpdate({ code, status: 'PAID' }, { status: 'CHECKED_IN' })
   const order = getOrder(code);
   if (!order) {
     return res.status(404).json({ success: false, result: 'NOT_FOUND', code, message: 'Không tìm thấy đơn' });
@@ -40,6 +42,7 @@ router.post('/', (req, res) => {
   }
 
   const updated = updateOrder(code, { status: 'CHECKED_IN', checkedInAt: new Date().toISOString() });
+  syncBookingStatus(updated.bookingCode, 'CHECKED_IN');
   res.json({
     success: true,
     result: 'OK',

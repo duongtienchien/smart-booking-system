@@ -8,7 +8,8 @@ const dataDir = path.resolve(__dirname, '../../data');
 fs.mkdirSync(dataDir, { recursive: true });
 
 // Ket noi SQLite
-const dbPath = path.join(dataDir, 'booking.db');
+// DB_PATH dùng cho test (file DB riêng, không đụng dữ liệu thật)
+const dbPath = process.env.DB_PATH || path.join(dataDir, 'booking.db');
 const db = new DatabaseSync(dbPath);
 
 // Cau hinh database

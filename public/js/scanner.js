@@ -162,7 +162,7 @@ async function processQRCode(raw) {
   showScanResult('info', token.length > 20 ? token.slice(0,20)+'...' : token, null, 'Dang xac minh...');
 
   try {
-    const res = await fetch('/api/checkin', {
+    const res = await AdminAuth.fetch('/api/checkin', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ token })

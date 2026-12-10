@@ -7,41 +7,68 @@ const {
   encodeExtraData,
 } = require('../services/momoService');
 const { onPaymentSuccess, onPaymentFailed } = require('../services/paymentFlow');
-const { createOrder, getOrder } = require('../store/orderStore');
+const { createOrder, getOrder, removeOrder } = require('../store/orderStore');
 const escapeHtml = require('../utils/escapeHtml');
+
+const { getBooking, getVenue } = require('../store/bookingStore');
+const { requireAdmin } = require('../middleware/requireAdmin');
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
  * 1. Tạo link thanh toán: POST /api/payment/create-momo
- * Body: { email, customerName, itemName, amount, bookingId? }
- * TODO(Core Booking): khi có model, chỉ nhận bookingId rồi lấy amount/email từ DB
- *                     — KHÔNG tin số tiền client gửi lên.
+ * Body: { bookingId, email? }
+ * Số tiền, tên sân, tên khách đều LẤY TỪ DATABASE theo bookingId — không tin số tiền client gửi lên.
+ * (Trường amount / itemName client gửi kèm sẽ bị bỏ qua.)
  */
 router.post('/create-momo', async (req, res) => {
+  let createdId = null; // đơn vừa tạo trong lần gọi này (để xoá nếu MoMo lỗi)
   try {
-    const { email, customerName, itemName, amount, bookingId } = req.body || {};
-    const amountNum = Number(amount);
+    const { bookingId } = req.body || {};
+    if (!bookingId || typeof bookingId !== 'string') {
+      return res.status(400).json({ success: false, message: 'Thiếu mã đặt sân (bookingId)' });
+    }
 
-    if (!email || !EMAIL_RE.test(email)) {
+    const slots = getBooking(bookingId); // mỗi dòng là 1 slot của cùng một đơn
+    if (!slots.length) {
+      return res.status(404).json({ success: false, message: 'Không tìm thấy đơn đặt sân' });
+    }
+    if (slots.some((s) => s.status !== 'PENDING')) {
+      return res.status(409).json({ success: false, message: 'Đơn đặt sân không còn chờ thanh toán' });
+    }
+    if (getOrder(bookingId)) {
+      return res.status(409).json({ success: false, message: 'Đơn này đã tạo thanh toán rồi' });
+    }
+
+    const venue = getVenue(slots[0].venue_id);
+    if (!venue) {
+      return res.status(404).json({ success: false, message: 'Không tìm thấy sân' });
+    }
+    let customer = {};
+    try { customer = JSON.parse(slots[0].customer); } catch { /* để trống */ }
+
+    const email = String(customer.email || req.body.email || '').trim();
+    if (!EMAIL_RE.test(email)) {
       return res.status(400).json({ success: false, message: 'Email không hợp lệ' });
     }
+
+    const amountNum = venue.price * slots.length;
     if (!Number.isInteger(amountNum) || amountNum < 1000 || amountNum > 50000000) {
       return res.status(400).json({ success: false, message: 'Số tiền phải là số nguyên 1.000 – 50.000.000' });
     }
 
-    const orderId = bookingId || `SB${Date.now()}`;
-    if (getOrder(orderId)) {
-      return res.status(409).json({ success: false, message: 'Mã đơn đã tồn tại' });
-    }
-
+    const [y, m, d] = slots[0].date.split('-');
+    const hours = slots.map((s) => `${s.start_time}-${s.end_time}`).join(', ');
+    const orderId = bookingId;
     const order = createOrder({
       orderId,
+      bookingCode: bookingId,
       email,
-      customerName: customerName || 'Khách hàng',
-      itemName: itemName || 'Đặt sân',
+      customerName: customer.name || 'Khách hàng',
+      itemName: `${venue.name} · ${d}/${m}/${y} · ${hours}`,
       amount: amountNum,
     });
+    createdId = orderId;
 
     const orderInfo = `Thanh toan dat lich ${orderId}`;
     const momoRes = await createMomoPayment(orderId, amountNum, orderInfo, encodeExtraData({ orderId }));
@@ -50,13 +77,16 @@ router.post('/create-momo', async (req, res) => {
       return res.json({
         success: true,
         orderId: order.orderId,
+        amount: order.amount,
         payUrl: momoRes.payUrl,
         qrCodeUrl: momoRes.qrCodeUrl,
         deeplink: momoRes.deeplink,
       });
     }
+    removeOrder(orderId); // cho phép bấm thanh toán lại
     res.status(400).json({ success: false, message: 'Không tạo được link MoMo', details: momoRes });
   } catch (err) {
+    if (createdId) removeOrder(createdId);
     res.status(500).json({ success: false, error: err.message });
   }
 });
@@ -138,8 +168,8 @@ router.get('/status/:orderId', (req, res) => {
   res.json({ success: true, orderId, status, amount, emailSent, createdAt, paidAt });
 });
 
-/** 5. Hỏi thẳng MoMo trạng thái giao dịch: GET /api/payment/momo-query/:orderId */
-router.get('/momo-query/:orderId', async (req, res) => {
+/** 5. Hỏi thẳng MoMo trạng thái giao dịch (chỉ admin, để debug): GET /api/payment/momo-query/:orderId */
+router.get('/momo-query/:orderId', requireAdmin, async (req, res) => {
   try {
     res.json({ success: true, momo: await queryMomoTransaction(req.params.orderId) });
   } catch (err) {
