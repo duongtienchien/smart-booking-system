@@ -7,186 +7,248 @@
   <meta name="description" content="Trang đăng nhập quản trị Smart Booking System"/>
   <link rel="stylesheet" href="/css/style.css"/>
   <style>
-    body { background: var(--bg-base); display: flex; align-items: center; justify-content: center; min-height: 100vh; }
+    body {
+      background: linear-gradient(160deg, #F7F8FA 0%, #EEF9F3 100%);
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    .login-main {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 20px;
+    }
 
     .login-wrapper {
-      width: 100%; max-width: 420px;
-      padding: 0 20px;
+      width: 100%;
+      max-width: 430px;
     }
 
     .login-brand {
-      text-align: center; margin-bottom: 32px;
+      text-align: center;
+      margin-bottom: 24px;
     }
-    .login-brand .logo-icon {
-      width: 56px; height: 56px; border-radius: 16px;
-      background: linear-gradient(135deg, var(--color-primary), #9B5DE5);
-      display: flex; align-items: center; justify-content: center;
-      font-size: 1.8rem; margin: 0 auto 12px;
-      box-shadow: 0 8px 24px rgba(108,99,255,0.4);
+
+    .login-brand .logo-mark {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      background: var(--color-primary);
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      margin: 0 auto 12px;
+      box-shadow: var(--shadow-primary);
     }
+
     .login-brand h1 {
-      font-size: 1.5rem; font-weight: 800; margin: 0;
+      font-size: 1.45rem;
+      font-weight: 800;
     }
+
     .login-brand p {
-      font-size: 0.85rem; color: var(--text-muted); margin-top: 4px;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      margin-top: 4px;
     }
 
     .login-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border-normal);
-      border-radius: var(--radius-xl);
-      padding: 36px 32px;
-      box-shadow: var(--shadow-card);
-    }
-
-    .admin-badge-login {
-      display: inline-flex; align-items: center; gap: 6px;
-      padding: 5px 14px;
-      background: rgba(239,68,68,0.12); border: 1px solid rgba(239,68,68,0.3);
-      border-radius: var(--radius-full);
-      font-size: 0.78rem; font-weight: 600; color: var(--color-danger);
-      margin-bottom: 20px;
+      padding: 30px 28px;
+      border-top: 4px solid var(--color-primary);
     }
 
     .login-title {
-      font-size: 1.3rem; font-weight: 700; margin-bottom: 24px;
+      font-size: 1.25rem;
+      font-weight: 800;
+      margin-bottom: 6px;
     }
 
-    .form-group { margin-bottom: 18px; }
-    .form-label { display: block; font-size: 0.82rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 7px; }
-    .input-wrap { position: relative; }
+    .login-sub {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-bottom: 22px;
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    .input-wrap {
+      position: relative;
+    }
+
     .input-icon {
-      position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
-      font-size: 1rem; pointer-events: none;
+      position: absolute;
+      left: 13px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 0.95rem;
+      color: var(--text-muted);
+      pointer-events: none;
     }
-    .input-wrap .form-input { padding-left: 42px; }
-    .toggle-pass {
-      position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
-      background: none; border: none; cursor: pointer; font-size: 1rem;
-      color: var(--text-muted); transition: color var(--transition);
-    }
-    .toggle-pass:hover { color: var(--text-primary); }
 
-    .login-btn {
-      width: 100%; margin-top: 8px;
-      display: flex; align-items: center; justify-content: center; gap: 8px;
+    .input-wrap .form-input {
+      padding-left: 40px;
+      padding-right: 40px;
+    }
+
+    .toggle-pass {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-size: 1rem;
+      color: var(--text-muted);
+      padding: 4px;
+    }
+
+    .toggle-pass:hover {
+      color: var(--text-primary);
     }
 
     .login-error {
-      background: rgba(239,68,68,0.08);
-      border: 1px solid rgba(239,68,68,0.3);
-      border-radius: var(--radius-sm);
-      padding: 10px 14px;
-      font-size: 0.83rem;
-      color: var(--color-danger);
+      background: #FEF2F2;
+      border: 1px solid #FCA5A5;
+      border-radius: var(--radius-btn);
+      padding: 11px 14px;
+      font-size: 0.84rem;
+      color: var(--color-danger-text);
       margin-bottom: 16px;
       display: none;
     }
-    .login-error.show { display: block; }
 
-    .login-links {
-      margin-top: 20px;
-      text-align: center;
-      font-size: 0.8rem;
-      color: var(--text-muted);
+    .login-error.show {
+      display: block;
     }
-    .login-links a {
-      color: var(--color-primary-light);
-      text-decoration: none;
-    }
-    .login-links a:hover { text-decoration: underline; }
 
     .divider-or {
-      display: flex; align-items: center; gap: 10px;
-      margin: 20px 0 16px;
-      color: var(--text-muted); font-size: 0.78rem;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 20px 0 14px;
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      font-weight: 600;
     }
-    .divider-or::before, .divider-or::after {
-      content: ''; flex: 1; height: 1px; background: var(--border-subtle);
+
+    .divider-or::before,
+    .divider-or::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border-normal);
+    }
+
+    .quick-links {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .login-footer-link {
+      margin-top: 18px;
+      text-align: center;
+      font-size: 0.84rem;
+      font-weight: 600;
     }
   </style>
 </head>
 <body>
-<!-- Toast -->
 <div class="toast-container" id="toastContainer"></div>
 
-<div class="login-wrapper">
-  <!-- Brand -->
-  <div class="login-brand">
-    <div class="logo-icon">⚡</div>
-    <h1>SmartBook</h1>
-    <p>Hệ thống đặt lịch sân thể thao</p>
-  </div>
-
-  <!-- Card -->
-  <div class="login-card glass-card">
-    <div class="admin-badge-login">🛡️ Khu vực Quản trị</div>
-    <div class="login-title">Đăng nhập Admin</div>
-
-    <div class="login-error" id="loginError">
-      <strong>❌ Lỗi:</strong> <span id="loginErrorMsg">Tên đăng nhập hoặc mật khẩu không đúng</span>
-    </div>
-
-    <form id="loginForm" onsubmit="handleLogin(event)" novalidate>
-      <div class="form-group">
-        <label class="form-label" for="username">Tên đăng nhập</label>
-        <div class="input-wrap">
-          <span class="input-icon">👤</span>
-          <input class="form-input" type="text" id="username"
-                 placeholder="admin" autocomplete="username" required/>
-        </div>
-      </div>
-
-      <div class="form-group">
-        <label class="form-label" for="password">Mật khẩu</label>
-        <div class="input-wrap">
-          <span class="input-icon">🔒</span>
-          <input class="form-input" type="password" id="password"
-                 placeholder="••••••••" autocomplete="current-password" required/>
-          <button type="button" class="toggle-pass" onclick="togglePassword()" id="toggleBtn" title="Hiện/ẩn mật khẩu">👁️</button>
-        </div>
-      </div>
-
-      <button type="submit" class="btn btn-primary btn-lg login-btn" id="loginBtn">
-        🔐 Đăng nhập
-      </button>
-    </form>
-
-    <div class="divider-or">hoặc</div>
-
-    <div style="display:flex;flex-direction:column;gap:10px;">
-      <a href="/admin-scan.html" class="btn btn-outline w-full" style="text-align:center;">
-        📷 Vào trang Quét QR Check-in
-      </a>
-      <a href="/admin-stats.html" class="btn btn-ghost w-full" style="text-align:center;">
-        📊 Xem thống kê (yêu cầu đăng nhập)
-      </a>
-    </div>
-
-    <div class="login-links" style="margin-top:16px;">
-      <a href="/index.html">← Quay về trang đặt lịch</a>
+<nav class="navbar">
+  <div class="navbar-inner">
+    <a href="/index.html" class="navbar-brand">
+      <div class="logo-icon">⚡</div>
+      <span>Smart<span class="brand-accent">Book</span></span>
+    </a>
+    <div class="navbar-links">
+      <a href="/index.html">Đặt sân</a>
+      <a href="/checkout.html">Thanh toán</a>
+      <a href="/admin-login.html" class="active">Quản trị</a>
     </div>
   </div>
-</div>
+</nav>
+
+<main class="login-main">
+  <div class="login-wrapper">
+    <div class="login-brand">
+      <div class="logo-mark">🛡️</div>
+      <h1>Smart<span class="gradient-text">Book</span> Admin</h1>
+      <p>Cổng quản lý thống kê doanh thu &amp; check-in vé QR</p>
+    </div>
+
+    <div class="glass-card login-card">
+      <div class="login-title">Đăng nhập quản trị</div>
+      <div class="login-sub">Nhập tài khoản quản trị viên để tiếp tục</div>
+
+      <div class="login-error" id="loginError">
+        <strong>Lỗi:</strong> <span id="loginErrorMsg">Tên đăng nhập hoặc mật khẩu không đúng</span>
+      </div>
+
+      <form id="loginForm" onsubmit="handleLogin(event)" novalidate>
+        <div class="form-group">
+          <label class="form-label" for="username">Tên đăng nhập</label>
+          <div class="input-wrap">
+            <span class="input-icon">👤</span>
+            <input class="form-input" type="text" id="username" placeholder="admin" autocomplete="username" required/>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="password">Mật khẩu</label>
+          <div class="input-wrap">
+            <span class="input-icon">🔒</span>
+            <input class="form-input" type="password" id="password" placeholder="••••••••" autocomplete="current-password" required/>
+            <button type="button" class="toggle-pass" onclick="togglePassword()" id="toggleBtn" title="Hiện/ẩn mật khẩu">👁️</button>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-lg w-full" id="loginBtn">
+          Đăng nhập ngay
+        </button>
+      </form>
+
+      <div class="divider-or">Lối tắt quản trị</div>
+
+      <div class="quick-links">
+        <a href="/admin-stats.html" class="btn btn-outline btn-sm">📊 Thống kê</a>
+        <a href="/admin-scan.html" class="btn btn-ghost btn-sm">📷 Quét QR</a>
+      </div>
+
+      <div class="login-footer-link">
+        <a href="/index.html">← Quay về trang đặt sân</a>
+      </div>
+    </div>
+  </div>
+</main>
 
 <script>
 'use strict';
 
 function showToast(type, title, msg) {
-  const icons = { success:'✅', error:'❌', warning:'⚠️', info:'ℹ️' };
+  const icons = { success: '✅', error: '❌', warning: '⚠️', info: 'ℹ️' };
   const tc = document.getElementById('toastContainer');
   const t = document.createElement('div');
   t.className = `toast toast-${type}`;
-  t.innerHTML = `<div class="toast-icon">${icons[type]||'📢'}</div>
+  t.innerHTML = `<div class="toast-icon">${icons[type] || '📢'}</div>
     <div class="toast-body"><div class="toast-title">${title}</div><div class="toast-msg">${msg}</div></div>`;
   tc.appendChild(t);
-  setTimeout(() => { t.classList.add('removing'); setTimeout(()=>t.remove(), 350); }, 4000);
+  setTimeout(() => { t.classList.add('removing'); setTimeout(() => t.remove(), 350); }, 4000);
 }
 
 function togglePassword() {
   const inp = document.getElementById('password');
   const btn = document.getElementById('toggleBtn');
-  if(inp.type === 'password') { inp.type = 'text'; btn.textContent = '🙈'; }
+  if (inp.type === 'password') { inp.type = 'text'; btn.textContent = '🙈'; }
   else { inp.type = 'password'; btn.textContent = '👁️'; }
 }
 
@@ -194,11 +256,13 @@ function setError(msg) {
   document.getElementById('loginErrorMsg').textContent = msg;
   document.getElementById('loginError').classList.add('show');
 }
-function clearError() { document.getElementById('loginError').classList.remove('show'); }
+
+function clearError() {
+  document.getElementById('loginError').classList.remove('show');
+}
 
 function getNextRedirect() {
   const next = new URLSearchParams(window.location.search).get('next') || '';
-  // Chỉ cho phép chuyển hướng nội bộ sang trang /admin-*.html (chống open redirect)
   if (/^\/admin-[a-z0-9-]+\.html$/i.test(next)) return next;
   return '/admin-stats.html';
 }
@@ -210,7 +274,10 @@ async function handleLogin(e) {
   const password = document.getElementById('password').value;
   const btn = document.getElementById('loginBtn');
 
-  if(!username || !password) { setError('Vui lòng nhập đầy đủ tên đăng nhập và mật khẩu'); return; }
+  if (!username || !password) {
+    setError('Vui lòng nhập đầy đủ tên đăng nhập và mật khẩu');
+    return;
+  }
 
   btn.disabled = true;
   btn.innerHTML = '<div class="spinner"></div> Đang đăng nhập...';
@@ -224,37 +291,36 @@ async function handleLogin(e) {
 
     const data = await res.json().catch(() => ({}));
 
-    if(res.ok && data.token) {
+    if (res.ok && data.token) {
       localStorage.setItem('smartbook_admin_token', data.token);
       localStorage.setItem('smartbook_admin_user', JSON.stringify({ username, role: data.role || 'admin' }));
       const target = getNextRedirect();
       showToast('success', 'Đăng nhập thành công!', `Chào ${username}! Đang chuyển trang...`);
-      setTimeout(() => { window.location.href = target; }, 500);
+      setTimeout(() => { window.location.href = target; }, 450);
     } else {
       setError(data.message || data.error || 'Tên đăng nhập hoặc mật khẩu không đúng');
       btn.disabled = false;
-      btn.innerHTML = '🔐 Đăng nhập';
+      btn.innerHTML = 'Đăng nhập ngay';
     }
-  } catch(err) {
+  } catch {
     setError('Không kết nối được máy chủ. Vui lòng kiểm tra server đang chạy.');
     btn.disabled = false;
-    btn.innerHTML = '🔐 Đăng nhập';
+    btn.innerHTML = 'Đăng nhập ngay';
   }
 }
 
-// Kiểm tra phiên đăng nhập sẵn có qua GET /api/admin/me
 const existingToken = localStorage.getItem('smartbook_admin_token');
-if(existingToken) {
+if (existingToken) {
   fetch('/api/admin/me', {
     headers: { 'Authorization': 'Bearer ' + existingToken }
-  }).then(r => {
-    if(r.ok) {
+  }).then((r) => {
+    if (r.ok) {
       window.location.replace(getNextRedirect());
-    } else if(r.status === 401) {
+    } else if (r.status === 401) {
       localStorage.removeItem('smartbook_admin_token');
       localStorage.removeItem('smartbook_admin_user');
     }
-  }).catch(()=>{});
+  }).catch(() => {});
 }
 </script>
 </body>

@@ -1,34 +1,67 @@
-﻿/* =====================================================
-   calendar.js — Smart Booking System
-   Handles: Venue selection, mini-calendar, real-time slot grid
-            from GET /api/slots, booking summary, 5-min hold handoff
-   ===================================================== */
+﻿'use strict';
 
-'use strict';
-
-// ---- Data (metadata hiển thị; giá & trạng thái khung giờ lấy thật từ GET /api/slots) ----
 const VENUES = [
-  { id: 'san-cau-long', name: 'Cầu lông',  icon: '🏸', unit: 'sân',   price: 80000,  color: '#22C55E' },
-  { id: 'san-bong-da',  name: 'Bóng đá',   icon: '⚽', unit: 'sân',   price: 200000, color: '#F59E0B' },
-  { id: 'san-bong-ro',  name: 'Bóng rổ',   icon: '🏀', unit: 'sân',   price: 120000, color: '#EF4444' },
-  { id: 'phong-hop',    name: 'Phòng họp', icon: '💼', unit: 'phòng', price: 150000, color: '#38BDF8' }
+  {
+    id: 'san-cau-long',
+    name: 'Cầu lông',
+    icon: '🏸',
+    unit: 'sân',
+    price: 80000,
+    rating: '4.9',
+    location: 'Nhà thi đấu A · Q.3',
+    amenities: ['Thảm PVC chuẩn', 'Đèn chống chói', 'Gửi xe'],
+    image: '/images/badminton.jpg'
+  },
+  {
+    id: 'san-bong-da',
+    name: 'Bóng đá',
+    icon: '⚽',
+    unit: 'sân',
+    price: 200000,
+    rating: '4.8',
+    location: 'Sân cỏ nhân tạo · Q.3',
+    amenities: ['Cỏ 7 người', 'Đèn pha đêm', 'Nước miễn phí'],
+    image: '/images/football.jpg'
+  },
+  {
+    id: 'san-bong-ro',
+    name: 'Bóng rổ',
+    icon: '🏀',
+    unit: 'sân',
+    price: 120000,
+    rating: '4.9',
+    location: 'Nhà thi đấu B · Q.3',
+    amenities: ['Sàn gỗ trong nhà', 'Bảng kính', 'Phòng thay đồ'],
+    image: '/images/basketball.jpg'
+  },
+  {
+    id: 'phong-hop',
+    name: 'Phòng họp',
+    icon: '💼',
+    unit: 'phòng',
+    price: 150000,
+    rating: '4.9',
+    location: 'Tầng 2 Khu văn phòng · Q.3',
+    amenities: ['Màn hình 4K', 'Wi-Fi tốc độ cao', 'Máy lạnh'],
+    image: '/images/meeting.jpg'
+  }
 ];
 
-const HOLD_DURATION_MS = 5 * 60 * 1000; // 5 phút giữ chỗ
+const HOLD_DURATION_MS = 5 * 60 * 1000;
 
-// ---- State ----
 let state = {
   selectedVenue: VENUES[0],
   selectedDate: new Date(),
-  selectedSlots: [],        // [{ start, end, price }]
-  calViewDate: new Date(),  // tháng đang xem trên mini-calendar
-  apiSlots: [],             // danh sách slot thật từ GET /api/slots
-  loadError: null
+  selectedSlots: [],
+  calViewDate: new Date(),
+  apiSlots: [],
+  loadError: null,
+  activeFilter: 'all',
+  searchQuery: ''
 };
 
 let latestFetchSeq = 0;
 
-// ---- Utility ----
 function formatMoney(n) {
   return Number(n || 0).toLocaleString('vi-VN');
 }
@@ -77,21 +110,67 @@ function showToast(type, title, msg) {
   setTimeout(() => { t.classList.add('removing'); setTimeout(() => t.remove(), 350); }, 3500);
 }
 
-// ---- Venue Render ----
-function renderVenues() {
-  const grid = document.getElementById('venueGrid');
-  grid.innerHTML = VENUES.map((v) => `
-    <div class="glass-card venue-card ${state.selectedVenue.id === v.id ? 'selected' : ''}"
-         onclick="selectVenue('${v.id}')" id="venue-${v.id}">
-      <div class="venue-icon">${v.icon}</div>
-      <div class="venue-name">${escapeHtml(v.name)}</div>
-      <div class="venue-meta">Theo giờ / ${escapeHtml(v.unit)}</div>
-      <div class="venue-price">${formatMoney(v.price)}đ/h</div>
-    </div>
-  `).join('');
+function filterVenues(filterId, btnEl) {
+  state.activeFilter = filterId;
+  document.querySelectorAll('#sportFilterBar .pill-btn').forEach((b) => b.classList.remove('active'));
+  if (btnEl) btnEl.classList.add('active');
+  renderVenues();
+
+  if (filterId !== 'all') {
+    const found = VENUES.find((v) => v.id === filterId);
+    if (found && state.selectedVenue.id !== found.id) {
+      selectVenue(found.id, false);
+    }
+  }
 }
 
-function selectVenue(id) {
+function onSearchVenue(value) {
+  state.searchQuery = String(value || '').trim().toLowerCase();
+  renderVenues();
+}
+
+function renderVenues() {
+  const grid = document.getElementById('venueGrid');
+  const filtered = VENUES.filter((v) => {
+    const matchFilter = state.activeFilter === 'all' || v.id === state.activeFilter;
+    const hay = `${v.name} ${v.location} ${v.amenities.join(' ')}`.toLowerCase();
+    const matchSearch = !state.searchQuery || hay.includes(state.searchQuery);
+    return matchFilter && matchSearch;
+  });
+
+  if (filtered.length === 0) {
+    grid.innerHTML = '<div class="glass-card" style="grid-column:1/-1;padding:28px;text-align:center;color:var(--text-muted);">Không tìm thấy sân phù hợp với từ khoá tìm kiếm.</div>';
+    return;
+  }
+
+  grid.innerHTML = filtered.map((v) => {
+    const isSel = state.selectedVenue.id === v.id;
+    return `
+      <article class="venue-card ${isSel ? 'selected' : ''}" onclick="selectVenue('${v.id}', true)" id="venue-${v.id}">
+        <div class="venue-cover">
+          <img src="${v.image}" alt="${escapeHtml(v.name)}" loading="lazy" onerror="this.style.display='none'"/>
+          ${isSel ? '<span class="venue-selected-pill">Đang chọn</span>' : ''}
+          <span class="venue-status-badge">Available</span>
+        </div>
+        <div class="venue-body">
+          <div class="venue-title-row">
+            <div class="venue-name">${v.icon} ${escapeHtml(v.name)}</div>
+            <span class="venue-rating">★ ${v.rating}</span>
+          </div>
+          <div class="venue-meta">${escapeHtml(v.location)} · Theo giờ / ${escapeHtml(v.unit)}</div>
+          <div class="venue-amenities">
+            ${v.amenities.map((a) => `<span class="amenity-chip">${escapeHtml(a)}</span>`).join('')}
+          </div>
+          <div class="venue-footer">
+            <div class="venue-price">${formatMoney(v.price)}đ<span>/giờ</span></div>
+            <span class="venue-cta-link">${isSel ? 'Đang xem lịch' : 'Chọn lịch →'}</span>
+          </div>
+        </div>
+      </article>`;
+  }).join('');
+}
+
+function selectVenue(id, scrollToSlots = false) {
   const found = VENUES.find((v) => v.id === id);
   if (!found) return;
   state.selectedVenue = found;
@@ -100,17 +179,54 @@ function selectVenue(id) {
   updateSummary();
   updateVenueLabel();
   fetchSlots();
-  showToast('info', 'Đã chọn sân', `${state.selectedVenue.icon} ${state.selectedVenue.name} – ${formatMoney(state.selectedVenue.price)}đ/giờ`);
+  showToast('info', 'Đã chọn địa điểm', `${state.selectedVenue.icon} ${state.selectedVenue.name} – ${formatMoney(state.selectedVenue.price)}đ/giờ`);
+  if (scrollToSlots) {
+    const sec = document.getElementById('bookingSection');
+    if (sec && window.innerWidth < 960) {
+      sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
 }
 
 function updateVenueLabel() {
   const el = document.getElementById('venueLabel');
   if (el) {
-    el.textContent = `${state.selectedVenue.icon} ${state.selectedVenue.name} • ${formatMoney(state.selectedVenue.price)}đ/giờ`;
+    el.textContent = `${state.selectedVenue.icon} ${state.selectedVenue.name} • ${state.selectedVenue.location} • ${formatMoney(state.selectedVenue.price)}đ/giờ`;
   }
 }
 
-// ---- Mini Calendar ----
+function toggleMonthCalendar() {
+  const drawer = document.getElementById('monthCalendarDrawer');
+  const btn = document.getElementById('toggleCalendarBtn');
+  if (!drawer) return;
+  const isOpen = drawer.classList.toggle('open');
+  if (btn) btn.textContent = isOpen ? '✕ Đóng lịch tháng' : '📅 Lịch tháng';
+}
+
+function renderDateStrip() {
+  const strip = document.getElementById('dateStrip');
+  if (!strip) return;
+  const today = new Date();
+  const base = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  const dows = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+  strip.innerHTML = '';
+
+  for (let i = 0; i < 10; i++) {
+    const d = new Date(base);
+    d.setDate(base.getDate() + i);
+    const isSel = isSameDay(d, state.selectedDate);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `date-pill${isSel ? ' selected' : ''}`;
+    btn.innerHTML = `
+      <div class="date-pill-dow">${i === 0 ? 'Hôm nay' : i === 1 ? 'Ngày mai' : dows[d.getDay()]}</div>
+      <div class="date-pill-day">${String(d.getDate()).padStart(2, '0')}</div>
+      <div class="date-pill-month">Th${d.getMonth() + 1}</div>`;
+    btn.addEventListener('click', () => selectDate(d));
+    strip.appendChild(btn);
+  }
+}
+
 function renderCalendar() {
   const d = state.calViewDate;
   const title = document.getElementById('calMonthTitle');
@@ -147,7 +263,9 @@ function renderCalendar() {
 
 function selectDate(date) {
   state.selectedDate = date;
+  state.calViewDate = new Date(date.getFullYear(), date.getMonth(), 1);
   state.selectedSlots = [];
+  renderDateStrip();
   renderCalendar();
   updateSummary();
   document.getElementById('displayDate').textContent = formatDateVi(date);
@@ -166,7 +284,6 @@ document.getElementById('nextMonth').addEventListener('click', () => {
   renderCalendar();
 });
 
-// ---- Fetch real slot status from GET /api/slots ----
 async function fetchSlots(showFeedback = false) {
   const seq = ++latestFetchSeq;
   const venueId = state.selectedVenue.id;
@@ -176,9 +293,8 @@ async function fetchSlots(showFeedback = false) {
 
   if (refreshBtn) refreshBtn.disabled = true;
 
-  // Loading skeleton
   timeGrid.innerHTML = Array(10).fill(
-    '<div class="time-slot available" style="min-height:78px;cursor:default;"><div class="skeleton" style="height:14px;width:72%;margin:6px auto 8px;border-radius:4px;"></div><div class="skeleton" style="height:10px;width:48%;margin:0 auto;border-radius:4px;"></div></div>'
+    '<div class="time-slot" style="min-height:80px;cursor:default;background:#FFFFFF;"><div class="skeleton" style="height:14px;width:72%;margin:6px auto 8px;"></div><div class="skeleton" style="height:10px;width:48%;margin:0 auto;"></div></div>'
   ).join('');
 
   try {
@@ -186,7 +302,7 @@ async function fetchSlots(showFeedback = false) {
       cache: 'no-store'
     });
     const data = await res.json().catch(() => ({}));
-    if (seq !== latestFetchSeq) return; // bỏ kết quả cũ nếu user vừa đổi sân/ngày
+    if (seq !== latestFetchSeq) return;
 
     if (!res.ok) {
       throw new Error(data.error || data.message || `Không thể tải lịch (HTTP ${res.status})`);
@@ -200,7 +316,6 @@ async function fetchSlots(showFeedback = false) {
       price: typeof s.price === 'number' ? s.price : state.selectedVenue.price
     }));
 
-    // Đồng bộ giá thật từ DB về card sân
     if (state.apiSlots.length > 0 && typeof state.apiSlots[0].price === 'number') {
       if (state.selectedVenue.price !== state.apiSlots[0].price) {
         state.selectedVenue.price = state.apiSlots[0].price;
@@ -209,7 +324,6 @@ async function fetchSlots(showFeedback = false) {
       }
     }
 
-    // Nếu slot user đang chọn vừa bị người khác đặt hoặc giữ chỗ -> bỏ chọn và báo ngay
     const statusMap = new Map(state.apiSlots.map((s) => [s.start, s.status]));
     const conflictSlots = state.selectedSlots.filter((s) => statusMap.get(s.start) !== 'available');
     if (conflictSlots.length > 0) {
@@ -224,7 +338,6 @@ async function fetchSlots(showFeedback = false) {
     }
   } catch (err) {
     if (seq !== latestFetchSeq) return;
-    console.error('[calendar] fetchSlots error:', err);
     state.apiSlots = [];
     state.loadError = err.message || 'Không kết nối được server';
     showToast('error', 'Lỗi tải lịch sân', state.loadError);
@@ -236,7 +349,6 @@ async function fetchSlots(showFeedback = false) {
   }
 }
 
-// ---- Time Grid ----
 function renderTimeGrid() {
   const grid = document.getElementById('timeGrid');
   grid.innerHTML = '';
@@ -244,9 +356,9 @@ function renderTimeGrid() {
   if (state.loadError) {
     grid.innerHTML = `
       <div class="slots-error">
-        <div style="font-size:2rem;margin-bottom:8px;">⚠️</div>
+        <div style="font-size:1.8rem;margin-bottom:8px;">⚠️</div>
         <div style="font-weight:700;color:var(--text-primary);margin-bottom:4px;">Không tải được lịch đặt sân</div>
-        <div style="font-size:0.85rem;margin-bottom:16px;">${escapeHtml(state.loadError)}</div>
+        <div style="font-size:0.85rem;margin-bottom:14px;">${escapeHtml(state.loadError)}</div>
         <button class="btn btn-primary btn-sm" type="button" onclick="fetchSlots(true)">↻ Thử tải lại</button>
       </div>`;
     return;
@@ -267,8 +379,10 @@ function renderTimeGrid() {
     let subText = `${formatMoney(slot.price)}đ`;
     let priceClass = 'available';
 
-    if (status === 'holding') {
-      badge = '<span class="slot-badge holding">⏳ Đang giữ</span>';
+    if (isSelected) {
+      badge = '<span class="slot-badge selected">✓ Đã chọn</span>';
+    } else if (status === 'holding') {
+      badge = '<span class="slot-badge holding">Đang giữ</span>';
       subText = 'Người khác giữ';
       priceClass = 'holding';
     } else if (status === 'booked') {
@@ -318,13 +432,12 @@ function toggleSlot(start, end, price) {
     }
     state.selectedSlots.push({ start, end, price: price || state.selectedVenue.price });
     state.selectedSlots.sort((a, b) => a.start.localeCompare(b.start));
-    showToast('success', 'Đã chọn', `Khung giờ ${start} – ${end} đã được thêm`);
+    showToast('success', 'Đã chọn khung giờ', `${start} – ${end} đã được thêm vào đơn`);
   }
   renderTimeGrid();
   updateSummary();
 }
 
-// ---- Summary ----
 function updateSummary() {
   const empty = document.getElementById('summaryEmpty');
   const items = document.getElementById('summaryItems');
@@ -350,7 +463,7 @@ function updateSummary() {
         <div class="si-label">${state.selectedVenue.icon} ${escapeHtml(state.selectedVenue.name)}</div>
         <div style="font-size:0.78rem;color:var(--text-muted);">${escapeHtml(formatDateVi(state.selectedDate))} • ${s.start}–${s.end}</div>
       </div>
-      <div style="display:flex;align-items:center;gap:10px;">
+      <div style="display:flex;align-items:center;gap:8px;">
         <div class="si-value">${formatMoney(s.price)}đ</div>
         <button class="si-remove" type="button" onclick="removeSlot('${s.start}')" title="Xóa">✕</button>
       </div>
@@ -367,7 +480,6 @@ function removeSlot(start) {
   updateSummary();
 }
 
-// ---- Checkout navigation ----
 function proceedToCheckout() {
   if (state.selectedSlots.length === 0) {
     showToast('warning', 'Chưa chọn giờ', 'Vui lòng chọn ít nhất 1 khung giờ');
@@ -390,20 +502,20 @@ function proceedToCheckout() {
   };
   localStorage.setItem('smartbook_pending', JSON.stringify(booking));
   showToast('success', 'Chuyển hướng...', 'Đang đến trang thanh toán (giữ chỗ 5 phút)');
-  setTimeout(() => { window.location.href = '/checkout.html'; }, 450);
+  setTimeout(() => { window.location.href = '/checkout.html'; }, 400);
 }
 
-// Tự động cập nhật lại lịch thật khi quay lại từ trang thanh toán / tab khác
 window.addEventListener('pageshow', (e) => {
   if (e.persisted) fetchSlots();
 });
+
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') fetchSlots();
 });
 
-// ---- Init ----
 function init() {
   renderVenues();
+  renderDateStrip();
   renderCalendar();
   updateSummary();
   updateVenueLabel();

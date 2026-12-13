@@ -6,221 +6,412 @@
   <title>Admin Check-in Scanner | Smart Booking System</title>
   <meta name="description" content="Giao diện quét mã QR Check-in dành cho Admin. Xác minh vé đặt lịch sân thể thao và phòng họp."/>
   <link rel="stylesheet" href="/css/style.css"/>
-  <!-- html5-qrcode CDN -->
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <style>
-    body { background: var(--bg-base); }
+    .admin-header {
+      background: #FFFFFF;
+      border-bottom: 1px solid var(--border-normal);
+      padding: 22px 0;
+      margin-bottom: 24px;
+    }
 
-    .admin-layout { max-width: 960px; margin: 0 auto; padding: 0 24px 48px; }
+    .admin-header-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
 
-    /* Admin badge */
-    .admin-badge { display: inline-flex; align-items: center; gap: 8px; padding: 6px 16px; background: rgba(239,68,68,0.15); border: 1px solid rgba(239,68,68,0.3); border-radius: var(--radius-full); font-size: 0.82rem; font-weight: 600; color: var(--color-danger); margin-bottom: 12px; }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 22px;
+    }
 
-    /* Scanner card */
-    .scanner-card { padding: 28px; }
+    @media (max-width: 600px) {
+      .stats-grid { grid-template-columns: 1fr; }
+    }
+
+    .stat-card {
+      padding: 18px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .stat-num {
+      font-size: 1.85rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+    }
+
+    .stat-label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .stat-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.3rem;
+    }
+
+    .scanner-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 22px;
+      padding-bottom: 40px;
+      align-items: start;
+    }
+
+    @media (max-width: 820px) {
+      .scanner-grid { grid-template-columns: 1fr; }
+    }
+
+    .scanner-card {
+      padding: 22px;
+    }
+
+    .camera-select-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
     .scanner-box {
-      position: relative; border-radius: var(--radius-lg); overflow: hidden;
-      background: #000; aspect-ratio: 4/3; max-height: 400px;
+      position: relative;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      background: #0F172A;
+      aspect-ratio: 4 / 3;
+      max-height: 360px;
       border: 2px solid var(--border-normal);
     }
-    #qrScanner { width: 100%; height: 100%; }
+
+    .scanner-box.active-scanning {
+      border-color: var(--color-primary);
+      box-shadow: 0 0 0 4px rgba(0, 181, 98, 0.16);
+    }
+
+    #qrScanner {
+      width: 100%;
+      height: 100%;
+    }
+
     .scan-overlay {
-      position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       pointer-events: none;
     }
+
     .scan-frame {
-      width: 200px; height: 200px; position: relative;
+      width: 196px;
+      height: 196px;
+      position: relative;
     }
-    .scan-frame::before,.scan-frame::after,
+
+    .scan-frame::before,
+    .scan-frame::after,
     .scan-frame > span:nth-child(1)::before,
     .scan-frame > span:nth-child(1)::after {
-      content: ''; position: absolute; width: 24px; height: 24px; border-color: var(--color-primary); border-style: solid;
+      content: '';
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      border-color: var(--color-primary);
+      border-style: solid;
     }
+
     .scan-frame::before { top: 0; left: 0; border-width: 3px 0 0 3px; }
     .scan-frame::after  { top: 0; right: 0; border-width: 3px 3px 0 0; }
     .scan-frame > span:nth-child(1)::before { bottom: 0; left: 0; border-width: 0 0 3px 3px; }
     .scan-frame > span:nth-child(1)::after  { bottom: 0; right: 0; border-width: 0 3px 3px 0; }
+
     .scan-line {
-      position: absolute; left: 10px; right: 10px; height: 2px; top: 50%;
+      position: absolute;
+      left: 10px;
+      right: 10px;
+      height: 2px;
+      top: 50%;
       background: linear-gradient(90deg, transparent, var(--color-primary), transparent);
       animation: scan-move 2s ease-in-out infinite;
     }
+
     @keyframes scan-move {
       0%   { top: 10%; opacity: 0; }
       10%  { opacity: 1; }
       90%  { opacity: 1; }
       100% { top: 90%; opacity: 0; }
     }
-    .scan-hint { position: absolute; bottom: 12px; left: 0; right: 0; text-align: center; color: rgba(255,255,255,0.7); font-size: 0.82rem; }
 
-    .scanner-controls { display: flex; gap: 12px; margin-top: 20px; flex-wrap: wrap; }
-
-    /* Camera selector */
-    .camera-select-wrap { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-
-    /* Result area */
-    .result-area { display: flex; flex-direction: column; gap: 16px; }
-
-    /* Scan result card */
-    .scan-result {
-      border-radius: var(--radius-lg); padding: 24px; border: 2px solid transparent;
-      animation: fadeInUp 0.35s ease;
+    .scan-hint {
+      position: absolute;
+      bottom: 12px;
+      left: 0;
+      right: 0;
+      text-align: center;
+      color: rgba(255, 255, 255, 0.85);
+      font-size: 0.8rem;
+      font-weight: 500;
     }
-    .scan-result.success { background: rgba(34,197,94,0.08); border-color: rgba(34,197,94,0.35); }
-    .scan-result.error   { background: rgba(239,68,68,0.08); border-color: rgba(239,68,68,0.35); }
-    .scan-result.warning { background: rgba(245,158,11,0.08); border-color: rgba(245,158,11,0.35); }
-    .scan-result.info    { background: rgba(56,189,248,0.08); border-color: rgba(56,189,248,0.35); }
 
-    .scanner-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
-    @media(max-width:768px){ .scanner-grid { grid-template-columns: 1fr; } }
+    .scanner-controls {
+      display: flex;
+      gap: 10px;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
 
-    .scan-status-icon { font-size: 2.5rem; margin-bottom: 10px; text-align: center; }
-    .scan-status-title { font-size: 1.2rem; font-weight: 700; text-align: center; }
-    .scan-detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
-    @media(max-width:480px){ .scan-detail-grid{ grid-template-columns:1fr; } }
-    .scan-detail-item { padding: 10px 14px; background: rgba(255,255,255,0.04); border-radius: var(--radius-sm); }
-    .scan-detail-label { font-size: 0.72rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
-    .scan-detail-value { font-size: 0.9rem; font-weight: 600; margin-top: 3px; color: var(--text-primary); }
+    .scan-result {
+      border-radius: var(--radius-md);
+      padding: 20px;
+      border: 1.5px solid transparent;
+      animation: fadeInUp 0.25s ease;
+    }
 
-    /* History */
-    .history-list { display: flex; flex-direction: column; gap: 10px; }
-    .history-item { display: flex; align-items: center; gap: 14px; padding: 14px 18px; background: rgba(255,255,255,0.03); border-radius: var(--radius-md); border: 1px solid var(--border-subtle); }
-    .history-icon { width: 36px; height: 36px; border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; font-size: 1.1rem; flex-shrink: 0; }
-    .history-icon.success { background: rgba(34,197,94,0.15); }
-    .history-icon.error   { background: rgba(239,68,68,0.15); }
-    .history-code { font-weight: 700; font-size: 0.9rem; font-variant-numeric: tabular-nums; letter-spacing: 1px; }
-    .history-meta { font-size: 0.78rem; color: var(--text-muted); margin-top: 2px; }
-    .history-time { margin-left: auto; font-size: 0.75rem; color: var(--text-muted); white-space: nowrap; }
+    .scan-result.success { background: #E6F8EF; border-color: #10B981; }
+    .scan-result.error   { background: #FEF2F2; border-color: #EF4444; }
+    .scan-result.warning { background: #FEF3C7; border-color: #F59E0B; }
+    .scan-result.info    { background: #E0F2FE; border-color: #38BDF8; }
 
-    /* Stats */
-    .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
-    @media(max-width:540px){ .stats-grid{ grid-template-columns:1fr 1fr; } }
-    .stat-card { padding: 18px; text-align: center; }
-    .stat-num { font-size: 2rem; font-weight: 800; }
-    .stat-label { font-size: 0.78rem; color: var(--text-muted); margin-top: 4px; }
+    .scan-status-icon {
+      font-size: 2.2rem;
+      margin-bottom: 6px;
+      text-align: center;
+    }
 
-    /* Placeholder state */
-    .scanner-placeholder { text-align: center; padding: 60px 20px; color: var(--text-muted); }
-    .scanner-placeholder .ph-icon { font-size: 3rem; margin-bottom: 14px; }
+    .scan-status-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+      text-align: center;
+      color: var(--text-primary);
+    }
 
-    /* pulse animation on active scan */
-    .active-scanning { animation: pulseGlow 2s infinite; }
-    @keyframes pulseGlow {
-      0%,100%{box-shadow:0 0 0 0 rgba(108,99,255,0);}
-      50%{box-shadow:0 0 0 8px rgba(108,99,255,0.15);}
+    .scan-result.success .scan-status-title { color: var(--color-primary-dark); }
+    .scan-result.error .scan-status-title   { color: var(--color-danger-text); }
+    .scan-result.warning .scan-status-title { color: var(--color-warning-text); }
+
+    .scan-detail-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    @media (max-width: 480px) {
+      .scan-detail-grid { grid-template-columns: 1fr; }
+    }
+
+    .scan-detail-item {
+      padding: 10px 12px;
+      background: #FFFFFF;
+      border: 1px solid var(--border-normal);
+      border-radius: var(--radius-sm);
+    }
+
+    .scan-detail-label {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .scan-detail-value {
+      font-size: 0.88rem;
+      font-weight: 700;
+      margin-top: 3px;
+      color: var(--text-primary);
+    }
+
+    .scanner-placeholder {
+      text-align: center;
+      padding: 44px 20px;
+      color: var(--text-muted);
+      background: var(--bg-base);
+      border-radius: var(--radius-md);
+      border: 1px dashed var(--border-strong);
+    }
+
+    .scanner-placeholder .ph-icon {
+      font-size: 2.4rem;
+      margin-bottom: 10px;
+    }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .history-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 14px;
+      background: var(--bg-base);
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-normal);
+    }
+
+    .history-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      flex-shrink: 0;
+    }
+
+    .history-icon.success { background: #E6F8EF; }
+    .history-icon.error   { background: #FEE2E2; }
+
+    .history-code {
+      font-weight: 700;
+      font-size: 0.86rem;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .history-meta {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .history-time {
+      margin-left: auto;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      font-weight: 600;
     }
   </style>
 </head>
 <body>
-<!-- Toast container -->
 <div class="toast-container" id="toastContainer"></div>
 
-<!-- Navbar -->
 <nav class="navbar">
   <div class="navbar-inner">
     <a href="/index.html" class="navbar-brand">
       <div class="logo-icon">⚡</div>
-      SmartBook
+      <span>Smart<span class="brand-accent">Book</span></span>
     </a>
     <div class="navbar-links">
-      <a href="/index.html" id="nav-calendar">📅 Đặt lịch</a>
-      <a href="/admin-stats.html" id="nav-stats">📊 Thống kê</a>
-      <a href="/admin-scan.html" class="active" id="nav-admin">🛡️ Scanner</a>
-      <span id="adminLogoutSlot" style="margin-left:8px;"></span>
+      <a href="/index.html" id="nav-calendar">Đặt sân</a>
+      <a href="/admin-stats.html" id="nav-stats">Thống kê</a>
+      <a href="/admin-scan.html" class="active" id="nav-admin">Quét QR Check-in</a>
+      <span id="adminLogoutSlot" style="margin-left:6px;"></span>
     </div>
   </div>
 </nav>
 
-<!-- Hero -->
-<div class="page-hero">
-  <div style="position:relative;z-index:1;">
-    <div class="admin-badge">🛡️ Khu vực Quản trị</div>
-    <h1>Admin <span class="gradient-text">Check-in Scanner</span></h1>
-    <p style="margin-top:10px;max-width:480px;margin-left:auto;margin-right:auto;">Quét mã QR vé để xác nhận check-in. Kết quả hiện thị tức thì và được ghi vào lịch sử.</p>
+<header class="admin-header">
+  <div class="container admin-header-inner">
+    <div>
+      <div class="badge badge-primary" style="margin-bottom:8px;">Khu vực Quản trị · Kiểm soát vé cổng</div>
+      <h1>Admin <span class="gradient-text">Check-in Scanner</span></h1>
+    </div>
+    <a href="/admin-stats.html" class="btn btn-outline btn-sm">📊 Xem thống kê doanh thu</a>
   </div>
-</div>
+</header>
 
-<div class="admin-layout">
-  <!-- Stats -->
-  <div class="stats-grid" style="margin-bottom:24px;">
+<main class="container">
+  <div class="stats-grid">
     <div class="glass-card stat-card">
-      <div class="stat-num gradient-text" id="statTotal">0</div>
-      <div class="stat-label">Tổng lượt quét</div>
+      <div>
+        <div class="stat-num" style="color:var(--text-primary);" id="statTotal">0</div>
+        <div class="stat-label">Tổng lượt quét phiên này</div>
+      </div>
+      <div class="stat-icon" style="background:var(--bg-elevated);">📷</div>
     </div>
     <div class="glass-card stat-card">
-      <div class="stat-num" style="color:var(--color-success);" id="statSuccess">0</div>
-      <div class="stat-label">Check-in thành công</div>
+      <div>
+        <div class="stat-num" style="color:var(--color-primary-dark);" id="statSuccess">0</div>
+        <div class="stat-label">Check-in hợp lệ</div>
+      </div>
+      <div class="stat-icon" style="background:var(--color-primary-light);">✅</div>
     </div>
     <div class="glass-card stat-card">
-      <div class="stat-num" style="color:var(--color-danger);" id="statFail">0</div>
-      <div class="stat-label">Không hợp lệ</div>
+      <div>
+        <div class="stat-num" style="color:var(--color-danger);" id="statFail">0</div>
+        <div class="stat-label">Từ chối / Không hợp lệ</div>
+      </div>
+      <div class="stat-icon" style="background:var(--color-danger-bg);">⚠️</div>
     </div>
   </div>
 
   <div class="scanner-grid">
-    <!-- Scanner panel -->
-    <div style="display:flex;flex-direction:column;gap:20px;">
-      <div class="glass-card scanner-card">
-        <h3 style="margin-bottom:16px;font-size:1rem;">📷 Camera Scanner</h3>
+    <div class="glass-card scanner-card">
+      <h3 style="margin-bottom:14px;">Quét mã QR vé</h3>
 
-        <!-- Camera selector -->
-        <div class="camera-select-wrap" style="margin-bottom:14px;">
-          <label class="form-label" for="cameraSelect" style="white-space:nowrap;">🎥 Camera:</label>
-          <select class="form-select" id="cameraSelect" style="flex:1;"></select>
-        </div>
+      <div class="camera-select-wrap">
+        <label class="form-label" for="cameraSelect" style="white-space:nowrap;">Camera:</label>
+        <select class="form-select" id="cameraSelect" style="flex:1;"></select>
+      </div>
 
-        <!-- Scanner box -->
-        <div class="scanner-box" id="scannerBox">
-          <div id="qrScanner"></div>
-          <div class="scan-overlay" id="scanOverlay">
-            <div class="scan-frame">
-              <span></span>
-              <div class="scan-line"></div>
-            </div>
+      <div class="scanner-box" id="scannerBox">
+        <div id="qrScanner"></div>
+        <div class="scan-overlay" id="scanOverlay">
+          <div class="scan-frame">
+            <span></span>
+            <div class="scan-line"></div>
           </div>
-          <div class="scan-hint" id="scanHint">Di chuyển camera đến mã QR</div>
         </div>
+        <div class="scan-hint" id="scanHint">Đưa mã QR vé vào giữa khung xanh</div>
+      </div>
 
-        <div class="scanner-controls">
-          <button class="btn btn-primary" type="button" id="startBtn" onclick="startScanner()">▶ Bắt đầu quét</button>
-          <button class="btn btn-danger" type="button" id="stopBtn" onclick="stopScanner()" style="display:none;">⏹ Dừng</button>
-          <button class="btn btn-outline btn-sm" type="button" onclick="triggerImageScan()" title="Chọn ảnh QR vé từ máy tính hoặc điện thoại">🖼️ Quét từ ảnh</button>
-          <button class="btn btn-ghost btn-sm" type="button" onclick="toggleFlash()" id="flashBtn" style="display:none;" title="Bật/tắt đèn flash">🔦</button>
-          <button class="btn btn-ghost btn-sm" type="button" onclick="switchCamera()" id="switchBtn" style="display:none;" title="Đổi camera">🔄</button>
-          <input type="file" id="qrImageInput" accept="image/*" style="display:none;" onchange="handleImageScan(event)"/>
-          <div id="qrFileTemp" style="display:none;"></div>
-        </div>
+      <div class="scanner-controls">
+        <button class="btn btn-primary" type="button" id="startBtn" onclick="startScanner()">▶ Bắt đầu quét</button>
+        <button class="btn btn-danger" type="button" id="stopBtn" onclick="stopScanner()" style="display:none;">⏹ Dừng</button>
+        <button class="btn btn-outline btn-sm" type="button" onclick="triggerImageScan()">🖼️ Quét từ ảnh</button>
+        <button class="btn btn-ghost btn-sm" type="button" onclick="toggleFlash()" id="flashBtn" style="display:none;" title="Bật/tắt đèn flash">🔦</button>
+        <button class="btn btn-ghost btn-sm" type="button" onclick="switchCamera()" id="switchBtn" style="display:none;" title="Đổi camera">🔄</button>
+        <input type="file" id="qrImageInput" accept="image/*" style="display:none;" onchange="handleImageScan(event)"/>
+        <div id="qrFileTemp" style="display:none;"></div>
+      </div>
 
-        <!-- Manual input fallback -->
-        <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border-subtle);">
-          <div style="font-size:0.8rem;color:var(--text-muted);margin-bottom:8px;">⌨️ Nhập chuỗi JWT vé thủ công (dự phòng)</div>
-          <div style="display:flex;gap:8px;">
-            <input class="form-input" id="manualCode" placeholder="Dán chuỗi JWT đọc được từ QR vé..." style="font-size:0.9rem;" onkeydown="if(event.key==='Enter')manualCheck()"/>
-            <button class="btn btn-outline btn-sm" type="button" onclick="manualCheck()">Kiểm tra</button>
-          </div>
+      <div class="divider"></div>
+      <div>
+        <div style="font-size:0.82rem;font-weight:600;color:var(--text-secondary);margin-bottom:8px;">Nhập chuỗi JWT thủ công (dự phòng)</div>
+        <div style="display:flex;gap:8px;">
+          <input class="form-input" id="manualCode" placeholder="Dán chuỗi JWT đọc được từ mã QR vé..." style="font-size:0.88rem;" onkeydown="if(event.key==='Enter')manualCheck()"/>
+          <button class="btn btn-outline btn-sm" type="button" onclick="manualCheck()">Kiểm tra</button>
         </div>
       </div>
     </div>
 
-    <!-- Result & History panel -->
     <div style="display:flex;flex-direction:column;gap:20px;">
-      <!-- Scan Result -->
-      <div class="glass-card" style="padding:24px;">
-        <h3 style="margin-bottom:16px;font-size:1rem;">📊 Kết quả quét</h3>
+      <div class="glass-card" style="padding:22px;">
+        <h3 style="margin-bottom:14px;">Kết quả xác thực vé</h3>
         <div id="scanResultArea">
           <div class="scanner-placeholder">
             <div class="ph-icon">🔍</div>
-            <div style="font-weight:600;">Chưa có kết quả</div>
-            <div style="font-size:0.82rem;margin-top:6px;">Bắt đầu quét mã QR để xem kết quả</div>
+            <div style="font-weight:700;color:var(--text-primary);">Chưa có dữ liệu quét</div>
+            <div style="font-size:0.82rem;margin-top:4px;">Bật camera, chọn ảnh QR hoặc dán chuỗi JWT để kiểm tra</div>
           </div>
         </div>
       </div>
 
-      <!-- History -->
-      <div class="glass-card" style="padding:24px;flex:1;">
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
-          <h3 style="font-size:1rem;">🕐 Lịch sử Check-in</h3>
-          <button class="btn btn-ghost btn-sm" onclick="clearHistory()">🗑️ Xóa</button>
+      <div class="glass-card" style="padding:22px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+          <h3>Lịch sử Check-in</h3>
+          <button class="btn btn-ghost btn-sm" type="button" onclick="clearHistory()">Xóa lịch sử</button>
         </div>
         <div id="historyList">
           <div style="text-align:center;color:var(--text-muted);padding:20px;font-size:0.85rem;">Chưa có lịch sử quét</div>
@@ -228,7 +419,7 @@
       </div>
     </div>
   </div>
-</div>
+</main>
 
 <script src="/js/adminAuth.js"></script>
 <script src="/js/scanner.js"></script>

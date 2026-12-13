@@ -1,13 +1,5 @@
-﻿/* =====================================================
-   scanner.js — Smart Booking System
-   Handles: Camera access, QR scan via html5-qrcode (camera & image file),
-            Check-in via POST /api/checkin { token } (JWT thô, không JSON.parse),
-            History tracking & stats
-   ===================================================== */
+﻿'use strict';
 
-'use strict';
-
-// ---- State ----
 let html5QrCode = null;
 let isScanning = false;
 let flashOn = false;
@@ -23,7 +15,6 @@ try {
   scanHistory = [];
 }
 
-// ---- Utility ----
 function escapeHtml(str) {
   return String(str ?? '').replace(/[&<>"']/g, (c) => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -61,9 +52,6 @@ function shortenToken(t) {
   return s.length > 26 ? `${s.slice(0, 14)}…${s.slice(-8)}` : s;
 }
 
-/**
- * Tách chuỗi itemName từ paymentRoutes: "Cầu lông · 13/12/2026 · 08:00-09:00"
- */
 function parseItemName(itemName) {
   const raw = String(itemName || '').trim();
   if (!raw) return { venue: '—', date: '—', slots: '—' };
@@ -80,7 +68,6 @@ function updateStats() {
   document.getElementById('statFail').textContent    = stats.fail;
 }
 
-// ---- Camera Init ----
 async function initCameras() {
   const sel = document.getElementById('cameraSelect');
   if (typeof Html5Qrcode === 'undefined') {
@@ -101,20 +88,18 @@ async function initCameras() {
       opt.textContent = d.label || `Camera ${i + 1}`;
       sel.appendChild(opt);
     });
-    // Ưu tiên camera sau trên điện thoại
     const backIdx = devices.findIndex((d) => /back|rear|environment/i.test(d.label));
     if (backIdx >= 0) {
       sel.selectedIndex = backIdx;
       currentCameraIndex = backIdx;
     }
     document.getElementById('switchBtn').style.display = devices.length > 1 ? '' : 'none';
-  } catch (e) {
+  } catch {
     sel.innerHTML = '<option value="">Chưa cấp quyền camera</option>';
     showToast('warning', 'Camera chưa sẵn sàng', 'Bạn vẫn có thể quét từ ảnh QR hoặc dán chuỗi JWT thủ công.');
   }
 }
 
-// ---- Start Scanner ----
 async function startScanner() {
   if (isScanning) return;
   const sel = document.getElementById('cameraSelect');
@@ -143,7 +128,6 @@ async function startScanner() {
   }
 }
 
-// ---- Stop Scanner ----
 async function stopScanner() {
   if (!html5QrCode || !isScanning) return;
   try {
@@ -162,7 +146,6 @@ async function stopScanner() {
   showToast('info', 'Camera đã tắt', 'Scanner đã dừng');
 }
 
-// ---- Switch Camera ----
 async function switchCamera() {
   if (availableCameras.length < 2) return;
   currentCameraIndex = (currentCameraIndex + 1) % availableCameras.length;
@@ -172,7 +155,6 @@ async function switchCamera() {
   setTimeout(startScanner, 300);
 }
 
-// ---- Flash Toggle ----
 async function toggleFlash() {
   if (!html5QrCode || !isScanning) return;
   try {
@@ -186,7 +168,6 @@ async function toggleFlash() {
   }
 }
 
-// ---- Scan from uploaded QR image file (rất tiện khi test/demo không có webcam) ----
 function triggerImageScan() {
   const input = document.getElementById('qrImageInput');
   if (input) input.click();
@@ -209,18 +190,16 @@ async function handleImageScan(event) {
     fileScanner.clear();
     playBeep(440, 100);
     processQRCode(decodedText);
-  } catch (e) {
+  } catch {
     showToast('error', 'Không đọc được mã QR', 'Không tìm thấy mã QR hợp lệ trong ảnh đã chọn.');
   }
 }
 
-// ---- On Scan Success ----
 let lastScanned = '';
 let lastScannedTime = 0;
 
 function onScanSuccess(decodedText) {
   const now = Date.now();
-  // Chống quét lặp cùng 1 mã trong 3 giây
   if (decodedText === lastScanned && now - lastScannedTime < 3000) return;
   lastScanned = decodedText;
   lastScannedTime = now;
@@ -229,11 +208,8 @@ function onScanSuccess(decodedText) {
   processQRCode(decodedText);
 }
 
-function onScanFailure() {
-  // Bỏ qua lỗi từng khung hình camera khi chưa thấy QR
-}
+function onScanFailure() {}
 
-// ---- Process QR — gửi nguyên chuỗi JWT lên POST /api/checkin { token } ----
 async function processQRCode(raw) {
   const token = String(raw || '').trim();
   if (!token) return;
@@ -252,13 +228,11 @@ async function processQRCode(raw) {
 
     const data = await res.json().catch(() => ({}));
 
-    // Nếu 401 do hết phiên đăng nhập admin (không có data.result) -> AdminAuth đã logout
     if (res.status === 401 && !data.result) {
       showScanResult('error', 'Phiên đăng nhập hết hạn', null, data.message || 'Vui lòng đăng nhập lại');
       return;
     }
 
-    // Backend trả về: result ∈ OK | ALREADY_USED | NOT_PAID | EXPIRED | INVALID | NOT_FOUND
     const result = data.result || (res.ok ? 'OK' : 'INVALID');
     const displayCode = data.code || shortenToken(token);
 
@@ -309,8 +283,7 @@ async function processQRCode(raw) {
       showToast('error', 'Mã QR không hợp lệ', data.message || 'Chữ ký vé sai hoặc mã không đúng định dạng JWT');
       playBeep(240, 200);
     }
-  } catch (err) {
-    console.error('[scanner] checkin error:', err);
+  } catch {
     showScanResult('error', shortenToken(token), null, 'Lỗi kết nối máy chủ');
     stats.fail++;
     addHistory(shortenToken(token), false, 'Lỗi kết nối server');
@@ -321,10 +294,9 @@ async function processQRCode(raw) {
   saveScanHistory();
 }
 
-// ---- Show Result ----
 function resetScanResult() {
   document.getElementById('scanResultArea').innerHTML =
-    '<div class="scanner-placeholder"><div class="ph-icon">🔍</div><div style="font-weight:600;">Sẵn sàng quét mã tiếp theo</div><div style="font-size:0.82rem;margin-top:6px;">Đưa mã QR vé vào camera hoặc tải ảnh QR</div></div>';
+    '<div class="scanner-placeholder"><div class="ph-icon">🔍</div><div style="font-weight:700;color:var(--text-primary);">Sẵn sàng quét mã tiếp theo</div><div style="font-size:0.82rem;margin-top:4px;">Đưa mã QR vé vào camera hoặc tải ảnh QR</div></div>';
 }
 
 function showScanResult(type, code, data, statusText) {
@@ -340,7 +312,7 @@ function showScanResult(type, code, data, statusText) {
   let details = '';
   if (data && data.noteLabel) {
     details = `
-      <div class="scan-detail-grid" style="margin-top:16px;">
+      <div class="scan-detail-grid">
         <div class="scan-detail-item">
           <div class="scan-detail-label">Mã đơn</div>
           <div class="scan-detail-value" style="word-break:break-all;">${escapeHtml(code)}</div>
@@ -352,7 +324,7 @@ function showScanResult(type, code, data, statusText) {
       </div>`;
   } else if (data) {
     details = `
-      <div class="scan-detail-grid" style="margin-top:16px;">
+      <div class="scan-detail-grid">
         <div class="scan-detail-item">
           <div class="scan-detail-label">Mã đặt lịch</div>
           <div class="scan-detail-value" style="font-variant-numeric:tabular-nums;word-break:break-all;">${escapeHtml(code)}</div>
@@ -379,24 +351,23 @@ function showScanResult(type, code, data, statusText) {
         </div>
       </div>`;
   } else {
-    details = `<div style="text-align:center;margin-top:12px;font-size:0.84rem;color:var(--text-muted);">Dữ liệu quét: <strong style="color:var(--text-primary);word-break:break-all;">${escapeHtml(code)}</strong></div>`;
+    details = `<div style="text-align:center;margin-top:10px;font-size:0.84rem;color:var(--text-secondary);">Dữ liệu quét: <strong style="color:var(--text-primary);word-break:break-all;">${escapeHtml(code)}</strong></div>`;
   }
 
   const confirmBtn = type === 'success'
-    ? '<button class="btn btn-success w-full btn-sm" type="button" style="margin-top:16px;" onclick="resetScanResult()">✅ Xác nhận &amp; Quét tiếp</button>'
+    ? '<button class="btn btn-success w-full btn-sm" type="button" style="margin-top:14px;" onclick="resetScanResult()">✓ Xác nhận &amp; Quét tiếp</button>'
     : '';
 
   area.innerHTML = `
     <div class="scan-result ${type}">
       <div class="scan-status-icon">${icons[type] || '📢'}</div>
       <div class="scan-status-title">${escapeHtml(statusText || titles[type])}</div>
-      <div style="text-align:center;margin-top:6px;font-size:0.8rem;color:var(--text-muted);">${formatTime(new Date())}</div>
+      <div style="text-align:center;margin-top:4px;font-size:0.8rem;color:var(--text-muted);">${formatTime(new Date())}</div>
       ${details}
       ${confirmBtn}
     </div>`;
 }
 
-// ---- History ----
 function addHistory(code, success, desc) {
   const entry = { code, success, desc, time: new Date().toISOString() };
   scanHistory.unshift(entry);
@@ -437,7 +408,6 @@ function saveScanHistory() {
   localStorage.setItem('smartbook_scan_history', JSON.stringify(scanHistory));
 }
 
-// ---- Manual Check (giữ nguyên hoa/thường vì JWT là case-sensitive) ----
 function manualCheck() {
   const input = document.getElementById('manualCode');
   const token = input.value.trim();
@@ -449,7 +419,6 @@ function manualCheck() {
   processQRCode(token);
 }
 
-// ---- Audio Beep ----
 function playBeep(freq, dur) {
   try {
     const ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -459,14 +428,13 @@ function playBeep(freq, dur) {
     gain.connect(ctx.destination);
     osc.type = 'sine';
     osc.frequency.value = freq;
-    gain.gain.setValueAtTime(0.25, ctx.currentTime);
+    gain.gain.setValueAtTime(0.22, ctx.currentTime);
     gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + dur / 1000);
     osc.start(ctx.currentTime);
     osc.stop(ctx.currentTime + dur / 1000);
-  } catch { /* AudioContext not supported */ }
+  } catch { /* ignore */ }
 }
 
-// ---- Init ----
 document.addEventListener('DOMContentLoaded', () => {
   initCameras();
   renderHistory();

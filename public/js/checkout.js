@@ -1,17 +1,9 @@
-﻿/* =====================================================
-   checkout.js — Smart Booking System
-   Handles: Real order summary (no mock data), live slot verification,
-            5-minute hold countdown, conflict detection (HTTP 409),
-            POST /api/bookings -> POST /api/payment/create-momo -> payUrl
-   ===================================================== */
+﻿'use strict';
 
-'use strict';
-
-const HOLD_SECONDS = 5 * 60; // 5 phút giữ chỗ
+const HOLD_SECONDS = 5 * 60;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_RE = /^(0|\+84)[0-9]{8,10}$/;
 
-// ---- Utility ----
 function formatMoney(n) {
   return Number(n || 0).toLocaleString('vi-VN');
 }
@@ -58,7 +50,7 @@ function showToast(type, title, msg) {
 }
 
 function defaultSubmitLabel() {
-  return selectedMethod === 'momo' ? '💜 Thanh toán qua MoMo →' : '✅ Xác nhận giữ lịch tại sân';
+  return selectedMethod === 'momo' ? 'Thanh toán qua MoMo →' : 'Xác nhận giữ lịch tại sân';
 }
 
 function setButtonLoading(btn, loading, loadingText = 'Đang xử lý...') {
@@ -81,7 +73,6 @@ function hideSlotAlert() {
   if (banner) banner.classList.remove('show');
 }
 
-// ---- State ----
 let booking = null;
 let selectedMethod = 'momo';
 let countdownInterval = null;
@@ -89,10 +80,9 @@ let expiresAtMs = 0;
 let warnedOneMinute = false;
 let isExpired = false;
 let hasSlotConflict = false;
-let createdBookingId = null; // tránh tạo lại đơn trùng nếu bước 2 (create-momo) lỗi tạm thời
+let createdBookingId = null;
 let conflictStarts = new Set();
 
-// ---- Load booking from localStorage (KHÔNG dùng dữ liệu giả) ----
 function loadBooking() {
   try {
     const raw = localStorage.getItem('smartbook_pending');
@@ -111,7 +101,6 @@ function loadBooking() {
     booking = parsed;
     booking.date = formatDateISO(booking.date);
 
-    // Đồng bộ mốc hết hạn 5 phút (không reset khi F5)
     if (!booking.expiresAt || Number.isNaN(Number(booking.expiresAt))) {
       booking.expiresAt = Date.now() + HOLD_SECONDS * 1000;
       localStorage.setItem('smartbook_pending', JSON.stringify(booking));
@@ -121,8 +110,7 @@ function loadBooking() {
     renderOrderSummary();
     startCountdown();
     verifySlotsStillAvailable();
-  } catch (e) {
-    console.error('[checkout] loadBooking error:', e);
+  } catch {
     localStorage.removeItem('smartbook_pending');
     showEmptyState();
   }
@@ -133,7 +121,6 @@ function showEmptyState() {
   document.getElementById('emptyOrderCard').style.display = '';
 }
 
-// ---- Render Order Summary ----
 function renderOrderSummary() {
   document.getElementById('orderIcon').textContent = booking.venue.icon || '🏟️';
   document.getElementById('orderVenueName').textContent = booking.venue.name;
@@ -153,7 +140,6 @@ function renderOrderSummary() {
   document.getElementById('orderTotal').textContent = formatMoney(booking.total) + 'đ';
 }
 
-// ---- Kiểm tra tình trạng slot thật qua GET /api/slots trước khi khách điền xong ----
 async function verifySlotsStillAvailable() {
   if (!booking) return;
   try {
@@ -171,7 +157,6 @@ async function verifySlotsStillAvailable() {
     booking.slots.forEach((s) => {
       const real = apiMap.get(s.start);
       if (!real) return;
-      // Cập nhật giá thật từ SQLite
       if (typeof real.price === 'number') s.price = real.price;
 
       const st = String(real.status || 'available').toLowerCase();
@@ -195,12 +180,9 @@ async function verifySlotsStillAvailable() {
       showSlotAlert('⚠️ Slot đã bị người khác giữ hoặc đặt!', msg);
       showToast('error', 'Slot không còn trống', msg);
     }
-  } catch (err) {
-    console.warn('[checkout] Không kiểm tra trước được /api/slots:', err.message);
-  }
+  } catch { /* ignore */ }
 }
 
-// ---- Payment Method Switch ----
 function selectPayMethod(el, method) {
   selectedMethod = method;
   document.querySelectorAll('.pay-card').forEach((c) => c.classList.remove('selected'));
@@ -227,7 +209,6 @@ function selectPayMethod(el, method) {
   if (!btn.disabled) btn.innerHTML = defaultSubmitLabel();
 }
 
-// ---- Countdown Timer (5 phút) ----
 function getRemainingSeconds() {
   return Math.max(0, Math.ceil((expiresAtMs - Date.now()) / 1000));
 }
@@ -267,7 +248,10 @@ function updateCountdownDisplay() {
 
   el.textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
   el.className = `countdown-timer${remaining <= 60 ? ' urgent' : ''}`;
-  if (bar) bar.style.width = pct + '%';
+  if (bar) {
+    bar.style.width = pct + '%';
+    bar.classList.toggle('urgent', remaining <= 60);
+  }
 }
 
 function handleHoldExpired() {
@@ -277,7 +261,7 @@ function handleHoldExpired() {
   const hint = document.getElementById('countdownHint');
   if (hint) {
     hint.textContent = 'Phiên giữ chỗ 5 phút đã kết thúc.';
-    hint.style.color = 'var(--color-danger)';
+    hint.style.color = 'var(--color-danger-text)';
   }
   showSlotAlert(
     '⏰ Hết thời gian giữ chỗ 5 phút',
@@ -286,7 +270,6 @@ function handleHoldExpired() {
   showToast('error', 'Hết thời gian giữ chỗ', 'Phiên 5 phút đã hết hạn. Vui lòng chọn lại khung giờ.');
 }
 
-// ---- Confirm Booking: POST /api/bookings -> POST /api/payment/create-momo -> redirect payUrl ----
 async function confirmBooking() {
   if (!booking) return;
   if (isExpired || getRemainingSeconds() <= 0) {
@@ -299,8 +282,7 @@ async function confirmBooking() {
   }
 
   const name = document.getElementById('fullName').value.trim();
-  const phoneRaw = document.getElementById('phone').value.trim();
-  const phone = phoneRaw.replace(/\s+/g, '');
+  const phone = document.getElementById('phone').value.trim().replace(/\s+/g, '');
   const email = document.getElementById('email').value.trim();
   const note = document.getElementById('note').value.trim();
 
@@ -332,7 +314,6 @@ async function confirmBooking() {
   try {
     let bookingData = null;
 
-    // ── Bước 1: Tạo đơn PENDING + kiểm tra trùng giờ & giữ chỗ ─────────
     if (!createdBookingId) {
       const bookingRes = await fetch('/api/bookings', {
         method: 'POST',
@@ -351,7 +332,6 @@ async function confirmBooking() {
       if (!bookingRes.ok) {
         const msg = body.error || body.message || `Lỗi tạo đơn đặt sân (HTTP ${bookingRes.status})`;
 
-        // HTTP 409: Slot đã bị người khác giữ chỗ hoặc đặt trước!
         if (bookingRes.status === 409) {
           hasSlotConflict = true;
           localStorage.removeItem('smartbook_pending');
@@ -360,7 +340,7 @@ async function confirmBooking() {
             `${msg}. Hệ thống đã chặn đặt trùng — vui lòng quay lại chọn khung giờ trống khác.`
           );
           showToast('error', 'Slot bị người khác giữ!', msg);
-          btn.innerHTML = '❌ Khung giờ không còn trống';
+          btn.innerHTML = 'Khung giờ không còn trống';
           btn.disabled = true;
           return;
         }
@@ -370,7 +350,6 @@ async function confirmBooking() {
       bookingData = body;
       createdBookingId = body.bookingId || body.bookingCode || body.data?.bookingId;
 
-      // Đồng bộ giá thật & mốc hết hạn giữ chỗ nếu backend trả về (Redis 5 phút)
       if (body.data && typeof body.data.total === 'number') {
         booking.total = body.data.total;
         document.getElementById('orderTotal').textContent = formatMoney(booking.total) + 'đ';
@@ -384,7 +363,6 @@ async function confirmBooking() {
       }
     }
 
-    // ── Bước 2: Thanh toán MoMo (gọi POST /api/payment/create-momo) ────
     if (selectedMethod === 'momo') {
       setButtonLoading(btn, true, 'Đang tạo liên kết MoMo...');
 
@@ -421,10 +399,9 @@ async function confirmBooking() {
       }));
 
       showToast('success', 'Đã giữ chỗ thành công!', 'Đang chuyển sang cổng thanh toán MoMo...');
-      btn.innerHTML = '💜 Đang chuyển sang MoMo...';
-      setTimeout(() => { window.location.href = momoData.payUrl; }, 450);
+      btn.innerHTML = 'Đang chuyển sang cổng MoMo...';
+      setTimeout(() => { window.location.href = momoData.payUrl; }, 400);
     } else {
-      // Thanh toán tại sân: đơn PENDING đã lưu thật vào SQLite
       clearInterval(countdownInterval);
       localStorage.removeItem('smartbook_pending');
       showConfirmModal(bookingData || { bookingCode: createdBookingId });
@@ -432,19 +409,19 @@ async function confirmBooking() {
       btn.disabled = true;
     }
   } catch (err) {
-    console.error('[checkout] confirmBooking error:', err);
     showToast('error', 'Không thể hoàn tất đặt sân', err.message || 'Vui lòng thử lại');
     setButtonLoading(btn, false);
   }
 }
 
-// ---- Confirm Modal (chỉ dùng cho Thanh toán tại sân) ----
 function showConfirmModal(bookingData) {
   const code = bookingData?.bookingCode || bookingData?.bookingId || createdBookingId || '—';
   document.getElementById('ticketCode').textContent = code;
   document.getElementById('ticketMeta').innerHTML =
-    `${booking.venue.icon || '🏟️'} ${escapeHtml(booking.venue.name)} &bull; ${escapeHtml(formatDateVi(booking.date))}<br>` +
-    `${booking.slots.map((s) => `${escapeHtml(s.start)} – ${escapeHtml(s.end)}`).join(', ')} &bull; <strong>${formatMoney(booking.total)}đ</strong>`;
+    `<div style="font-weight:700;color:var(--text-primary);font-size:0.95rem;margin-bottom:4px;">${booking.venue.icon || '🏟️'} ${escapeHtml(booking.venue.name)}</div>` +
+    `<div>Ngày: <strong>${escapeHtml(formatDateVi(booking.date))}</strong></div>` +
+    `<div>Khung giờ: <strong>${booking.slots.map((s) => `${escapeHtml(s.start)} – ${escapeHtml(s.end)}`).join(', ')}</strong></div>` +
+    `<div>Tổng tiền: <strong style="color:var(--color-primary-dark);">${formatMoney(booking.total)}đ</strong></div>`;
 
   document.getElementById('confirmModal').classList.remove('hidden');
   showToast('success', 'Giữ lịch thành công!', `Mã đặt lịch: ${code}`);
@@ -466,5 +443,4 @@ function copyBookingCode() {
   }
 }
 
-// ---- Init ----
 document.addEventListener('DOMContentLoaded', loadBooking);
