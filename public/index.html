@@ -51,13 +51,14 @@
     .legend-item { display: flex; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--text-secondary); }
     .legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
     .ld-available { background: linear-gradient(135deg, var(--color-success), #16A34A); }
-    .ld-booked    { background: rgba(239,68,68,0.7); }
-    .ld-maintenance { background: rgba(245,158,11,0.7); }
+    .ld-booked    { background: rgba(239,68,68,0.8); }
+    .ld-holding   { background: rgba(56,189,248,0.85); }
+    .ld-maintenance { background: rgba(245,158,11,0.75); }
     .ld-selected  { background: linear-gradient(135deg, var(--color-primary), #9B5DE5); }
 
-    .time-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; padding: 20px; }
+    .time-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; padding: 20px; }
     .time-slot {
-      padding: 14px 10px; border-radius: var(--radius-md); text-align: center;
+      padding: 16px 10px 12px; border-radius: var(--radius-md); text-align: center;
       cursor: pointer; transition: all var(--transition); position: relative;
       border: 2px solid transparent; user-select: none;
     }
@@ -71,26 +72,38 @@
     .time-slot.selected {
       background: linear-gradient(135deg, rgba(108,99,255,0.3), rgba(155,93,229,0.2));
       border-color: var(--color-primary); color: var(--text-primary);
-      box-shadow: 0 4px 20px rgba(108,99,255,0.3), animation: pulseGlow 2s infinite;
+      box-shadow: 0 4px 20px rgba(108,99,255,0.3);
+      animation: pulseGlow 2s infinite;
+    }
+    .time-slot.holding {
+      background: rgba(56,189,248,0.08); border-color: rgba(56,189,248,0.35);
+      border-style: dashed; color: var(--text-secondary); cursor: not-allowed;
     }
     .time-slot.booked {
-      background: rgba(239,68,68,0.08); border-color: rgba(239,68,68,0.15);
+      background: rgba(239,68,68,0.08); border-color: rgba(239,68,68,0.18);
       color: var(--text-muted); cursor: not-allowed;
     }
     .time-slot.maintenance {
-      background: rgba(245,158,11,0.08); border-color: rgba(245,158,11,0.15);
+      background: rgba(245,158,11,0.08); border-color: rgba(245,158,11,0.18);
       color: var(--text-muted); cursor: not-allowed;
     }
-    .slot-time { font-size: 0.85rem; font-weight: 600; display: block; }
+    .slot-time { font-size: 0.85rem; font-weight: 600; display: block; margin-top: 6px; }
     .slot-duration { font-size: 0.72rem; color: var(--text-muted); margin-top: 2px; }
-    .slot-price { font-size: 0.78rem; font-weight: 600; margin-top: 4px; }
+    .slot-price { font-size: 0.78rem; font-weight: 600; margin-top: 4px; display: block; }
     .slot-price.available { color: var(--color-success); }
+    .slot-price.holding { color: var(--color-info); }
     .slot-badge {
-      position: absolute; top: 5px; right: 5px;
-      font-size: 0.65rem; padding: 2px 6px; border-radius: var(--radius-full);
+      position: absolute; top: 4px; right: 5px;
+      font-size: 0.62rem; font-weight: 600; padding: 1px 6px; border-radius: var(--radius-full);
     }
     .slot-badge.booked { background: rgba(239,68,68,0.2); color: var(--color-danger); }
+    .slot-badge.holding { background: rgba(56,189,248,0.2); color: var(--color-info); }
     .slot-badge.maintenance { background: rgba(245,158,11,0.2); color: var(--color-warning); }
+    .slots-error {
+      grid-column: 1 / -1; text-align: center; padding: 36px 20px;
+      background: rgba(239,68,68,0.06); border: 1px dashed rgba(239,68,68,0.3);
+      border-radius: var(--radius-md); color: var(--text-secondary);
+    }
 
     /* Booking summary */
     .summary-panel { padding: 24px; }
@@ -230,8 +243,10 @@
         <div class="legend">
           <div class="legend-item"><div class="legend-dot ld-available"></div>Trống</div>
           <div class="legend-item"><div class="legend-dot ld-selected"></div>Đã chọn</div>
+          <div class="legend-item"><div class="legend-dot ld-holding"></div>Đang giữ</div>
           <div class="legend-item"><div class="legend-dot ld-booked"></div>Đã đặt</div>
           <div class="legend-item"><div class="legend-dot ld-maintenance"></div>Bảo trì</div>
+          <button class="btn btn-ghost btn-sm" type="button" id="refreshSlotsBtn" onclick="fetchSlots(true)" style="padding:5px 12px;font-size:0.78rem;" title="Làm mới trạng thái khung giờ">↻ Làm mới</button>
         </div>
       </div>
       <div class="time-grid" id="timeGrid">

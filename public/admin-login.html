@@ -196,6 +196,13 @@ function setError(msg) {
 }
 function clearError() { document.getElementById('loginError').classList.remove('show'); }
 
+function getNextRedirect() {
+  const next = new URLSearchParams(window.location.search).get('next') || '';
+  // Chỉ cho phép chuyển hướng nội bộ sang trang /admin-*.html (chống open redirect)
+  if (/^\/admin-[a-z0-9-]+\.html$/i.test(next)) return next;
+  return '/admin-stats.html';
+}
+
 async function handleLogin(e) {
   e.preventDefault();
   clearError();
@@ -203,54 +210,50 @@ async function handleLogin(e) {
   const password = document.getElementById('password').value;
   const btn = document.getElementById('loginBtn');
 
-  if(!username || !password) { setError('Vui lòng nhập đầy đủ thông tin'); return; }
+  if(!username || !password) { setError('Vui lòng nhập đầy đủ tên đăng nhập và mật khẩu'); return; }
 
   btn.disabled = true;
   btn.innerHTML = '<div class="spinner"></div> Đang đăng nhập...';
 
   try {
-    // Gọi API đăng nhập admin (Chiến sẽ làm endpoint này)
     const res = await fetch('/api/admin/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ username, password })
     });
 
-    if(res.ok) {
-      const data = await res.json();
-      // Lưu JWT token vào localStorage
-      if(data.token) {
-        localStorage.setItem('smartbook_admin_token', data.token);
-        localStorage.setItem('smartbook_admin_user', JSON.stringify({ username, role: data.role || 'admin' }));
-      }
+    const data = await res.json().catch(() => ({}));
+
+    if(res.ok && data.token) {
+      localStorage.setItem('smartbook_admin_token', data.token);
+      localStorage.setItem('smartbook_admin_user', JSON.stringify({ username, role: data.role || 'admin' }));
+      const target = getNextRedirect();
       showToast('success', 'Đăng nhập thành công!', `Chào ${username}! Đang chuyển trang...`);
-      setTimeout(() => { window.location.href = '/admin-stats.html'; }, 800);
+      setTimeout(() => { window.location.href = target; }, 500);
     } else {
-      const err = await res.json().catch(()=>({}));
-      setError(err.error || err.message || 'Tên đăng nhập hoặc mật khẩu không đúng');
+      setError(data.message || data.error || 'Tên đăng nhập hoặc mật khẩu không đúng');
       btn.disabled = false;
       btn.innerHTML = '🔐 Đăng nhập';
     }
   } catch(err) {
-    // API chưa sẵn sàng (Chiến chưa làm) — thông báo rõ
-    if(err.message && err.message.includes('fetch')) {
-      setError('Không kết nối được server. Kiểm tra server đang chạy chưa.');
-    } else {
-      setError('Lỗi kết nối: ' + err.message);
-    }
+    setError('Không kết nối được máy chủ. Vui lòng kiểm tra server đang chạy.');
     btn.disabled = false;
     btn.innerHTML = '🔐 Đăng nhập';
   }
 }
 
-// Nếu đã đăng nhập rồi thì chuyển thẳng
+// Kiểm tra phiên đăng nhập sẵn có qua GET /api/admin/me
 const existingToken = localStorage.getItem('smartbook_admin_token');
 if(existingToken) {
-  // Kiểm tra token còn hợp lệ không
-  fetch('/api/admin/stats?days=1', {
+  fetch('/api/admin/me', {
     headers: { 'Authorization': 'Bearer ' + existingToken }
   }).then(r => {
-    if(r.ok) window.location.href = '/admin-stats.html';
+    if(r.ok) {
+      window.location.replace(getNextRedirect());
+    } else if(r.status === 401) {
+      localStorage.removeItem('smartbook_admin_token');
+      localStorage.removeItem('smartbook_admin_user');
+    }
   }).catch(()=>{});
 }
 </script>

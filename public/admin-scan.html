@@ -69,6 +69,10 @@
     .scan-result.success { background: rgba(34,197,94,0.08); border-color: rgba(34,197,94,0.35); }
     .scan-result.error   { background: rgba(239,68,68,0.08); border-color: rgba(239,68,68,0.35); }
     .scan-result.warning { background: rgba(245,158,11,0.08); border-color: rgba(245,158,11,0.35); }
+    .scan-result.info    { background: rgba(56,189,248,0.08); border-color: rgba(56,189,248,0.35); }
+
+    .scanner-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+    @media(max-width:768px){ .scanner-grid { grid-template-columns: 1fr; } }
 
     .scan-status-icon { font-size: 2.5rem; margin-bottom: 10px; text-align: center; }
     .scan-status-title { font-size: 1.2rem; font-weight: 700; text-align: center; }
@@ -120,10 +124,9 @@
     </a>
     <div class="navbar-links">
       <a href="/index.html" id="nav-calendar">📅 Đặt lịch</a>
-      <a href="/checkout.html" id="nav-checkout">🛒 Thanh toán</a>
-      <a href="/admin-login.html" id="nav-admin-login">🔐 Đăng nhập</a>
       <a href="/admin-stats.html" id="nav-stats">📊 Thống kê</a>
       <a href="/admin-scan.html" class="active" id="nav-admin">🛡️ Scanner</a>
+      <span id="adminLogoutSlot" style="margin-left:8px;"></span>
     </div>
   </div>
 </nav>
@@ -154,7 +157,7 @@
     </div>
   </div>
 
-  <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;">
+  <div class="scanner-grid">
     <!-- Scanner panel -->
     <div style="display:flex;flex-direction:column;gap:20px;">
       <div class="glass-card scanner-card">
@@ -179,18 +182,21 @@
         </div>
 
         <div class="scanner-controls">
-          <button class="btn btn-primary" id="startBtn" onclick="startScanner()">▶ Bắt đầu quét</button>
-          <button class="btn btn-danger" id="stopBtn" onclick="stopScanner()" style="display:none;">⏹ Dừng</button>
-          <button class="btn btn-ghost btn-sm" onclick="toggleFlash()" id="flashBtn" style="display:none;" title="Bật/tắt đèn flash">🔦</button>
-          <button class="btn btn-ghost btn-sm" onclick="switchCamera()" id="switchBtn" style="display:none;" title="Đổi camera">🔄</button>
+          <button class="btn btn-primary" type="button" id="startBtn" onclick="startScanner()">▶ Bắt đầu quét</button>
+          <button class="btn btn-danger" type="button" id="stopBtn" onclick="stopScanner()" style="display:none;">⏹ Dừng</button>
+          <button class="btn btn-outline btn-sm" type="button" onclick="triggerImageScan()" title="Chọn ảnh QR vé từ máy tính hoặc điện thoại">🖼️ Quét từ ảnh</button>
+          <button class="btn btn-ghost btn-sm" type="button" onclick="toggleFlash()" id="flashBtn" style="display:none;" title="Bật/tắt đèn flash">🔦</button>
+          <button class="btn btn-ghost btn-sm" type="button" onclick="switchCamera()" id="switchBtn" style="display:none;" title="Đổi camera">🔄</button>
+          <input type="file" id="qrImageInput" accept="image/*" style="display:none;" onchange="handleImageScan(event)"/>
+          <div id="qrFileTemp" style="display:none;"></div>
         </div>
 
         <!-- Manual input fallback -->
         <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border-subtle);">
-          <div style="font-size:0.8rem;color:var(--text-muted);margin-bottom:8px;">⌨️ Nhập mã thủ công (dự phòng)</div>
+          <div style="font-size:0.8rem;color:var(--text-muted);margin-bottom:8px;">⌨️ Nhập chuỗi JWT vé thủ công (dự phòng)</div>
           <div style="display:flex;gap:8px;">
-            <input class="form-input" id="manualCode" placeholder="Nhập mã đặt lịch (VD: SB-ABC123)" style="font-size:0.9rem;" onkeydown="if(event.key==='Enter')manualCheck()"/>
-            <button class="btn btn-outline btn-sm" onclick="manualCheck()">Kiểm tra</button>
+            <input class="form-input" id="manualCode" placeholder="Dán chuỗi JWT đọc được từ QR vé..." style="font-size:0.9rem;" onkeydown="if(event.key==='Enter')manualCheck()"/>
+            <button class="btn btn-outline btn-sm" type="button" onclick="manualCheck()">Kiểm tra</button>
           </div>
         </div>
       </div>
