@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "test": "node test/smoke.js && node test/mock.js"
+    "test": "node test/smoke.js && node test/mock.js",
+    "db:seed": "node src/config/seed.js"
   },
   "keywords": [],
   "author": "",
@@ -20,9 +21,11 @@
     "express": "^5.2.1",
     "ioredis": "^6.0.0",
     "jsonwebtoken": "^9.0.3",
-    "mongoose": "^9.11.1",
     "nodemailer": "^10.0.16",
     "qrcode": "^1.5.4",
     "qs": "^6.16.0"
+  },
+  "engines": {
+    "node": ">=22.5"
   }
 }

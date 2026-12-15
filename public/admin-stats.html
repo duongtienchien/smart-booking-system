@@ -151,6 +151,7 @@
   </div>
 </div>
 
+<script src="/js/adminAuth.js"></script>
 <script>
 'use strict';
 const STATUS = {
@@ -171,7 +172,7 @@ const dm = (iso) => { const [, m, d] = iso.split('-'); return `${d}/${m}`; };
 const dt = (iso) => iso ? new Date(iso).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
 
 async function api(path) {
-  const r = await fetch(path);
+  const r = await AdminAuth.fetch(path);
   if (!r.ok) throw new Error(`${path} → HTTP ${r.status}`);
   return r.json();
 }
@@ -332,7 +333,7 @@ function renderEmpty(stats) {
   $('dayTable').innerHTML = '';
   $('venues').innerHTML = '<div class="empty">Chưa có doanh thu</div>';
   $('seedBtn').onclick = async () => {
-    const r = await fetch('/api/admin/demo-data', { method: 'POST' });
+    const r = await AdminAuth.fetch('/api/admin/demo-data', { method: 'POST' });
     if (!r.ok) return showError('Không tạo được dữ liệu mẫu (chỉ dùng được ở môi trường dev).');
     loadAll();
   };

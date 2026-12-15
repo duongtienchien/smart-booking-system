@@ -35,7 +35,8 @@ const buildStats = (orders, days = 7, now = new Date()) => {
   // Doanh thu theo sân/phòng
   const venueMap = {};
   paid.forEach((o) => {
-    const name = o.itemName || 'Khác';
+    // itemName dạng "Cầu lông · 11/12/2026 · 08:00-09:00" → gom theo tên sân (phần trước dấu ·)
+    const name = String(o.itemName || 'Khác').split(' · ')[0];
     venueMap[name] = venueMap[name] || { name, revenue: 0, orders: 0 };
     venueMap[name].revenue += Number(o.amount || 0);
     venueMap[name].orders += 1;

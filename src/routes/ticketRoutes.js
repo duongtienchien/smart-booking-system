@@ -4,13 +4,14 @@ const { generateTicketQR } = require('../services/qrService');
 const { sendTicketEmail } = require('../services/mailService');
 const { getOrder, updateOrder } = require('../store/orderStore');
 const { NODE_ENV } = require('../config/env');
+const { requireAdmin } = require('../middleware/requireAdmin');
 
 /**
  * Gửi lại vé cho đơn đã thanh toán (khi lần đầu gửi mail bị lỗi):
  * POST /api/ticket/resend/:orderId
- * TODO: chỉ cho admin gọi khi đã có xác thực.
+ * Chỉ admin được gọi.
  */
-router.post('/resend/:orderId', async (req, res) => {
+router.post('/resend/:orderId', requireAdmin, async (req, res) => {
   try {
     const order = getOrder(req.params.orderId);
     if (!order) return res.status(404).json({ success: false, message: 'Không tìm thấy đơn' });

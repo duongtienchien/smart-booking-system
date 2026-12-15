@@ -5,8 +5,8 @@ const { DatabaseSync } = require('node:sqlite');
 const dataDir = path.resolve(__dirname, '../../data');
 
 fs.mkdirSync(dataDir, { recursive: true });
-
-const dbPath = path.join(dataDir, 'booking.db');
+// DB_PATH dùng cho test, không ảnh hưởng dữ liệu thật
+const dbPath = process.env.DB_PATH || path.join(dataDir, 'booking.db');
 const db = new DatabaseSync(dbPath);
 
 db.exec(`

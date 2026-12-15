@@ -1,12 +1,60 @@
 /**
  * API cho trang Admin / Thống kê.
- * TODO: thêm middleware xác thực admin (JWT) trước khi deploy — hiện ai cũng gọi được.
+ * POST /api/admin/login là route duy nhất không cần token; mọi route bên dưới đều qua requireAdmin.
  */
+const crypto = require('crypto');
 const express = require('express');
 const router = express.Router();
-const { listOrders, createOrder } = require('../store/orderStore');
+const { listOrders, createOrder, deleteDemoOrders } = require('../store/orderStore');
 const { buildStats } = require('../services/statsService');
-const { NODE_ENV } = require('../config/env');
+const { NODE_ENV, admin } = require('../config/env');
+const { signAdminToken, requireAdmin } = require('../middleware/requireAdmin');
+
+// So sánh chuỗi không lộ thời gian (băm về cùng độ dài rồi timingSafeEqual)
+const safeEqual = (a, b) => {
+  const h = (x) => crypto.createHash('sha256').update(String(x)).digest();
+  return crypto.timingSafeEqual(h(a), h(b));
+};
+
+// Chống dò mật khẩu: sai 5 lần thì khoá IP đó 15 phút (lưu RAM, đủ cho đồ án)
+const MAX_FAILS = 5;
+const LOCK_MS = 15 * 60 * 1000;
+const fails = new Map(); // ip -> { count, lockedUntil }
+
+/** POST /api/admin/login   Body: { username, password } → { token } */
+router.post('/login', (req, res) => {
+  const ip = req.ip;
+  const rec = fails.get(ip);
+  if (rec && rec.lockedUntil > Date.now()) {
+    const min = Math.ceil((rec.lockedUntil - Date.now()) / 60000);
+    return res.status(429).json({ success: false, message: `Sai quá nhiều lần, thử lại sau ${min} phút` });
+  }
+
+  const { username, password } = req.body || {};
+  if (!admin.password) {
+    return res.status(500).json({ success: false, message: 'Chưa cấu hình ADMIN_PASSWORD trong .env' });
+  }
+  // so cả hai rồi mới kết luận, để sai tên hay sai mật khẩu đều tốn thời gian như nhau
+  const userOk = safeEqual(username || '', admin.username);
+  const passOk = safeEqual(password || '', admin.password);
+  const ok = userOk && passOk;
+  if (!ok) {
+    // hết thời gian khoá thì đếm lại từ đầu
+    const expiredLock = rec && rec.lockedUntil && rec.lockedUntil <= Date.now();
+    const count = (expiredLock ? 0 : rec?.count || 0) + 1;
+    fails.set(ip, { count, lockedUntil: count >= MAX_FAILS ? Date.now() + LOCK_MS : 0 });
+    return res.status(401).json({ success: false, message: 'Tên đăng nhập hoặc mật khẩu không đúng' });
+  }
+
+  fails.delete(ip);
+  res.json({ success: true, token: signAdminToken(admin.username), role: 'admin', expiresIn: admin.tokenTtl });
+});
+
+// Từ đây trở xuống: bắt buộc đăng nhập
+router.use(requireAdmin);
+
+/** GET /api/admin/me — kiểm tra token còn hạn */
+router.get('/me', (req, res) => res.json({ success: true, username: req.admin.username }));
 
 /** GET /api/admin/stats?days=7   (7 | 14 | 30) */
 router.get('/stats', (req, res) => {
@@ -37,7 +85,7 @@ router.get('/orders', (req, res) => {
 
 /**
  * POST /api/admin/demo-data — tạo ~80 đơn mẫu trong 30 ngày qua để trang thống kê có số liệu.
- * Chỉ chạy ở dev. Đơn mẫu có `demo: true`. Restart server là mất (kho đơn đang lưu RAM).
+ * Chỉ chạy ở dev. Đơn mẫu có `demo: true`, bấm lại thì xoá bộ mẫu cũ rồi tạo lại (không đụng đơn thật).
  */
 router.post('/demo-data', (req, res) => {
   if (NODE_ENV === 'production') return res.status(404).end();
@@ -52,6 +100,7 @@ router.post('/demo-data', (req, res) => {
   const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
   const now = Date.now();
   const count = 80;
+  deleteDemoOrders();
 
   for (let i = 0; i < count; i++) {
     const v = pick(venues);
