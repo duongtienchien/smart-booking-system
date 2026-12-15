@@ -1,17 +1,17 @@
-/**
- * Dùng chung cho các trang admin (admin-stats, admin-scan).
- *  - AdminAuth.guard():   chưa đăng nhập thì chuyển về /admin-login.html
- *  - AdminAuth.fetch():   như fetch() nhưng tự gắn "Authorization: Bearer <token>";
- *                         token hết hạn / sai (401) thì đăng xuất và về trang đăng nhập
- *  - AdminAuth.logout()
- * Token do trang admin-login.html lưu vào localStorage sau khi gọi POST /api/admin/login.
- */
 (function () {
   const KEY = 'smartbook_admin_token';
   const USER_KEY = 'smartbook_admin_user';
   const LOGIN = '/admin-login.html';
 
   const token = () => localStorage.getItem(KEY);
+
+  function loginUrlWithNext() {
+    const path = window.location.pathname;
+    if (path && path !== LOGIN && path.startsWith('/admin-')) {
+      return `${LOGIN}?next=${encodeURIComponent(path)}`;
+    }
+    return LOGIN;
+  }
 
   function logout() {
     localStorage.removeItem(KEY);
@@ -20,27 +20,43 @@
   }
 
   function guard() {
-    if (!token()) window.location.replace(LOGIN);
+    if (!token()) window.location.replace(loginUrlWithNext());
   }
 
   async function authFetch(url, options = {}) {
     const headers = new Headers(options.headers || {});
     if (token()) headers.set('Authorization', 'Bearer ' + token());
     const res = await fetch(url, { ...options, headers });
-    if (res.status === 401) logout();
+    if (res.status === 401) {
+      let body = null;
+      try { body = await res.clone().json(); } catch { /* ignore */ }
+      if (!body || !body.result) {
+        logout();
+      }
+    }
     return res;
   }
 
-  // Nút "Đăng xuất" nhỏ ở góc phải trên
   function mountLogout() {
-    const user = JSON.parse(localStorage.getItem(USER_KEY) || '{}');
+    let user = {};
+    try { user = JSON.parse(localStorage.getItem(USER_KEY) || '{}'); } catch { /* ignore */ }
+    const slot = document.getElementById('adminLogoutSlot');
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.textContent = `Đăng xuất${user.username ? ' (' + user.username + ')' : ''}`;
-    btn.style.cssText = 'position:fixed;top:12px;right:12px;z-index:9999;padding:6px 12px;border-radius:8px;' +
-      'border:1px solid #334155;background:#1e2133;color:#e2e8f0;font:500 13px system-ui,sans-serif;cursor:pointer';
     btn.onclick = logout;
-    document.body.appendChild(btn);
+
+    if (slot) {
+      btn.style.cssText = 'padding:8px 14px;border-radius:10px;border:1px solid #FECACA;' +
+        'background:#FEF2F2;color:#B91C1C;font:600 0.85rem inherit;cursor:pointer;white-space:nowrap;';
+      slot.innerHTML = '';
+      slot.appendChild(btn);
+    } else {
+      btn.style.cssText = 'position:fixed;top:14px;right:14px;z-index:9999;padding:7px 14px;border-radius:10px;' +
+        'border:1px solid #FECACA;background:#FEF2F2;color:#B91C1C;font:600 13px system-ui,sans-serif;cursor:pointer;' +
+        'box-shadow:0 2px 8px rgba(15,23,42,0.08)';
+      document.body.appendChild(btn);
+    }
   }
 
   window.AdminAuth = { token, guard, fetch: authFetch, logout, mountLogout };

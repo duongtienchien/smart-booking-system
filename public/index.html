@@ -4,259 +4,949 @@
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
   <title>Đặt lịch sân | Smart Booking System</title>
-  <meta name="description" content="Xem lịch và chọn khung giờ đặt sân thể thao / phòng họp trực tuyến nhanh chóng, tiện lợi."/>
+  <meta name="description" content="Khám phá và đặt lịch sân cầu lông, bóng đá, bóng rổ và phòng họp trực tuyến nhanh chóng."/>
   <link rel="stylesheet" href="/css/style.css"/>
   <style>
-    /* ---- Calendar Page Specific ---- */
-    .cal-wrapper { display: grid; grid-template-columns: 300px 1fr; gap: 28px; padding: 0 24px 48px; max-width: 1280px; margin: 0 auto; }
-    @media(max-width:900px){ .cal-wrapper{ grid-template-columns:1fr; } }
+    .hero-banner {
+      background: linear-gradient(135deg, #FFFFFF 0%, #F0FDF6 65%, #E6F8EF 100%);
+      border-bottom: 1px solid var(--border-normal);
+      padding: 28px 0 24px;
+    }
 
-    /* Sidebar */
-    .sidebar { display: flex; flex-direction: column; gap: 20px; }
+    .hero-top {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 20px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
 
-    /* Venue selector */
-    .venue-card { padding: 20px; cursor: pointer; border: 2px solid transparent; transition: all var(--transition); }
-    .venue-card.selected { border-color: var(--color-primary); box-shadow: 0 0 0 1px var(--color-primary), var(--shadow-glow); }
-    .venue-card:hover:not(.selected) { border-color: var(--border-normal); transform: translateY(-2px); }
-    .venue-icon { font-size: 2rem; margin-bottom: 8px; }
-    .venue-name { font-weight: 700; font-size: 1rem; }
-    .venue-meta { font-size: 0.8rem; color: var(--text-muted); margin-top: 4px; }
-    .venue-price { font-size: 0.9rem; font-weight: 600; color: var(--color-primary-light); margin-top: 6px; }
-    .venue-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .hero-subtitle {
+      font-size: 0.94rem;
+      color: var(--text-muted);
+      margin-top: 6px;
+    }
 
-    /* Mini calendar */
-    .mini-calendar { padding: 20px; }
-    .cal-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
-    .cal-nav-btn { width: 32px; height: 32px; border-radius: var(--radius-sm); background: rgba(255,255,255,0.07); border: 1px solid var(--border-subtle); color: var(--text-secondary); cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all var(--transition); font-size: 1rem; }
-    .cal-nav-btn:hover { background: var(--color-primary); color: #fff; border-color: var(--color-primary); }
-    .cal-month-title { font-weight: 700; font-size: 1rem; }
-    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
-    .cal-day-header { text-align: center; font-size: 0.72rem; font-weight: 600; color: var(--text-muted); padding: 4px 0; }
-    .cal-day { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-sm); font-size: 0.82rem; cursor: pointer; transition: all var(--transition); position: relative; }
-    .cal-day:hover:not(.empty):not(.past) { background: rgba(108,99,255,0.2); color: var(--color-primary-light); }
-    .cal-day.today { font-weight: 700; color: var(--color-primary-light); }
-    .cal-day.today::after { content: ''; position: absolute; bottom: 3px; left: 50%; transform: translateX(-50%); width: 4px; height: 4px; border-radius: 50%; background: var(--color-primary); }
-    .cal-day.selected { background: var(--color-primary); color: #fff; font-weight: 700; box-shadow: 0 2px 10px rgba(108,99,255,0.5); }
-    .cal-day.past { opacity: 0.3; cursor: not-allowed; }
-    .cal-day.empty { cursor: default; }
-    .cal-day.has-booking::before { content: ''; position: absolute; top: 3px; right: 3px; width: 5px; height: 5px; border-radius: 50%; background: var(--color-warning); }
+    .search-filter-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
 
-    /* Main area */
-    .main-area { display: flex; flex-direction: column; gap: 24px; }
+    .pill-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
 
-    /* Time grid */
-    .timegrid-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
-    .date-display { font-size: 1.3rem; font-weight: 700; }
-    .legend { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
-    .legend-item { display: flex; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--text-secondary); }
-    .legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
-    .ld-available { background: linear-gradient(135deg, var(--color-success), #16A34A); }
-    .ld-booked    { background: rgba(239,68,68,0.7); }
-    .ld-maintenance { background: rgba(245,158,11,0.7); }
-    .ld-selected  { background: linear-gradient(135deg, var(--color-primary), #9B5DE5); }
+    .search-box {
+      position: relative;
+      min-width: 260px;
+      flex: 0 1 320px;
+    }
 
-    .time-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; padding: 20px; }
+    .search-box-icon {
+      position: absolute;
+      left: 13px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      font-size: 0.92rem;
+      pointer-events: none;
+    }
+
+    .search-box .form-input {
+      padding-left: 38px;
+      border-radius: var(--radius-full);
+      background: #FFFFFF;
+    }
+
+    .section-block {
+      padding: 26px 0 8px;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .venue-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 18px;
+    }
+
+    @media (max-width: 1080px) {
+      .venue-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (max-width: 560px) {
+      .venue-grid { grid-template-columns: 1fr; }
+    }
+
+    .venue-card {
+      background: #FFFFFF;
+      border: 1.5px solid var(--border-normal);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      cursor: pointer;
+      box-shadow: var(--shadow-md);
+      transition: transform var(--transition), border-color var(--transition), box-shadow var(--transition);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .venue-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--color-primary-border);
+      box-shadow: var(--shadow-lg);
+    }
+
+    .venue-card.selected {
+      border-color: var(--color-primary);
+      box-shadow: 0 0 0 2px rgba(0, 181, 98, 0.2), var(--shadow-lg);
+    }
+
+    .venue-cover {
+      position: relative;
+      aspect-ratio: 16 / 10;
+      background: linear-gradient(135deg, #E6F8EF, #D1FAE5);
+      overflow: hidden;
+    }
+
+    .venue-cover img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.35s ease;
+    }
+
+    .venue-card:hover .venue-cover img {
+      transform: scale(1.04);
+    }
+
+    .venue-status-badge {
+      position: absolute;
+      bottom: 10px;
+      right: 10px;
+      background: var(--color-primary);
+      color: #FFFFFF;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 6px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+    }
+
+    .venue-selected-pill {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background: rgba(17, 24, 39, 0.82);
+      color: #FFFFFF;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: var(--radius-full);
+    }
+
+    .venue-body {
+      padding: 14px 16px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+    }
+
+    .venue-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .venue-name {
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--text-primary);
+    }
+
+    .venue-rating {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #B45309;
+      background: #FEF3C7;
+      padding: 2px 7px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    .venue-meta {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .venue-amenities {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .amenity-chip {
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+      background: var(--bg-elevated);
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-weight: 500;
+    }
+
+    .venue-footer {
+      margin-top: auto;
+      padding-top: 10px;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .venue-price {
+      font-size: 1rem;
+      font-weight: 800;
+      color: var(--color-primary-dark);
+    }
+
+    .venue-price span {
+      font-size: 0.76rem;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .venue-cta-link {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--color-primary);
+    }
+
+    .booking-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 65%) minmax(0, 35%);
+      gap: 24px;
+      padding: 22px 0 12px;
+      align-items: start;
+    }
+
+    @media (max-width: 960px) {
+      .booking-layout { grid-template-columns: 1fr; }
+    }
+
+    .booking-main {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .date-card {
+      padding: 18px 20px;
+    }
+
+    .date-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .date-strip {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+
+    .date-pill {
+      flex: 0 0 auto;
+      min-width: 74px;
+      padding: 10px 10px;
+      border-radius: var(--radius-md);
+      border: 1.5px solid var(--border-normal);
+      background: #FFFFFF;
+      text-align: center;
+      cursor: pointer;
+      transition: all var(--transition);
+    }
+
+    .date-pill:hover {
+      border-color: var(--color-primary);
+      background: var(--color-primary-light);
+    }
+
+    .date-pill.selected {
+      background: var(--color-primary);
+      border-color: var(--color-primary);
+      color: #FFFFFF;
+      box-shadow: var(--shadow-primary);
+    }
+
+    .date-pill-dow {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .date-pill.selected .date-pill-dow,
+    .date-pill.selected .date-pill-month {
+      color: rgba(255, 255, 255, 0.9);
+    }
+
+    .date-pill-day {
+      font-size: 1.15rem;
+      font-weight: 800;
+      line-height: 1.3;
+    }
+
+    .date-pill-month {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+    }
+
+    .mini-cal-drawer {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-subtle);
+      display: none;
+    }
+
+    .mini-cal-drawer.open {
+      display: block;
+    }
+
+    .cal-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      max-width: 340px;
+    }
+
+    .cal-nav-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-sm);
+      background: #FFFFFF;
+      border: 1px solid var(--border-normal);
+      color: var(--text-secondary);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      transition: all var(--transition);
+    }
+
+    .cal-nav-btn:hover {
+      background: var(--color-primary);
+      border-color: var(--color-primary);
+      color: #FFFFFF;
+    }
+
+    .cal-month-title {
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+      max-width: 340px;
+    }
+
+    .cal-day-header {
+      text-align: center;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      padding: 4px 0;
+    }
+
+    .cal-day {
+      aspect-ratio: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: var(--radius-sm);
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all var(--transition);
+      position: relative;
+    }
+
+    .cal-day:hover:not(.empty):not(.past) {
+      background: var(--color-primary-light);
+      color: var(--color-primary-dark);
+    }
+
+    .cal-day.today {
+      color: var(--color-primary-dark);
+      border: 1.5px solid var(--color-primary);
+    }
+
+    .cal-day.selected {
+      background: var(--color-primary);
+      color: #FFFFFF;
+      border-color: var(--color-primary);
+    }
+
+    .cal-day.past {
+      color: #CBD5E1;
+      cursor: not-allowed;
+    }
+
+    .cal-day.empty {
+      cursor: default;
+    }
+
+    .slot-card {
+      overflow: hidden;
+    }
+
+    .timegrid-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 18px 20px;
+      border-bottom: 1px solid var(--border-subtle);
+      background: #FFFFFF;
+    }
+
+    .date-display {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .venue-sub-label {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .legend {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .legend-swatch {
+      width: 14px;
+      height: 14px;
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+
+    .ls-available { background: #FFFFFF; border: 2px solid #10B981; }
+    .ls-selected  { background: #00B562; border: 2px solid #00B562; }
+    .ls-holding   { background: #FEF3C7; border: 2px solid #F59E0B; }
+    .ls-booked    { background: #F1F5F9; border: 2px solid #CBD5E1; }
+
+    .time-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(126px, 1fr));
+      gap: 10px;
+      padding: 20px;
+    }
+
     .time-slot {
-      padding: 14px 10px; border-radius: var(--radius-md); text-align: center;
-      cursor: pointer; transition: all var(--transition); position: relative;
-      border: 2px solid transparent; user-select: none;
+      padding: 14px 10px 12px;
+      border-radius: var(--radius-md);
+      text-align: center;
+      cursor: pointer;
+      transition: all var(--transition);
+      position: relative;
+      border: 1.5px solid var(--border-normal);
+      user-select: none;
     }
+
     .time-slot.available {
-      background: rgba(34,197,94,0.08); border-color: rgba(34,197,94,0.25); color: var(--text-primary);
+      background: #FFFFFF;
+      border-color: #10B981;
+      color: var(--text-primary);
     }
+
     .time-slot.available:hover {
-      background: rgba(34,197,94,0.2); border-color: var(--color-success); transform: translateY(-2px);
-      box-shadow: 0 4px 16px rgba(34,197,94,0.25);
+      background: var(--color-primary-light);
+      border-color: var(--color-primary);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 14px rgba(0, 181, 98, 0.14);
     }
+
     .time-slot.selected {
-      background: linear-gradient(135deg, rgba(108,99,255,0.3), rgba(155,93,229,0.2));
-      border-color: var(--color-primary); color: var(--text-primary);
-      box-shadow: 0 4px 20px rgba(108,99,255,0.3), animation: pulseGlow 2s infinite;
+      background: #00B562;
+      border-color: #00B562;
+      color: #FFFFFF;
+      box-shadow: var(--shadow-primary);
     }
-    .time-slot.booked {
-      background: rgba(239,68,68,0.08); border-color: rgba(239,68,68,0.15);
-      color: var(--text-muted); cursor: not-allowed;
+
+    .time-slot.holding {
+      background: #FEF3C7;
+      border-color: #F59E0B;
+      color: #B45309;
+      cursor: not-allowed;
     }
+
+    .time-slot.booked,
     .time-slot.maintenance {
-      background: rgba(245,158,11,0.08); border-color: rgba(245,158,11,0.15);
-      color: var(--text-muted); cursor: not-allowed;
+      background: #F1F5F9;
+      border-color: #E2E8F0;
+      color: #94A3B8;
+      cursor: not-allowed;
     }
-    .slot-time { font-size: 0.85rem; font-weight: 600; display: block; }
-    .slot-duration { font-size: 0.72rem; color: var(--text-muted); margin-top: 2px; }
-    .slot-price { font-size: 0.78rem; font-weight: 600; margin-top: 4px; }
-    .slot-price.available { color: var(--color-success); }
+
+    .time-slot.booked .slot-time,
+    .time-slot.maintenance .slot-time {
+      text-decoration: line-through;
+      color: #94A3B8;
+    }
+
+    .slot-time {
+      font-size: 0.86rem;
+      font-weight: 700;
+      display: block;
+      margin-top: 6px;
+    }
+
+    .slot-duration {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+      display: block;
+    }
+
+    .time-slot.selected .slot-duration {
+      color: rgba(255, 255, 255, 0.85);
+    }
+
+    .time-slot.holding .slot-duration {
+      color: #B45309;
+    }
+
+    .slot-price {
+      font-size: 0.8rem;
+      font-weight: 700;
+      margin-top: 4px;
+      display: block;
+    }
+
+    .slot-price.available { color: var(--color-primary-dark); }
+    .time-slot.selected .slot-price { color: #FFFFFF; }
+    .slot-price.holding { color: #B45309; }
+
     .slot-badge {
-      position: absolute; top: 5px; right: 5px;
-      font-size: 0.65rem; padding: 2px 6px; border-radius: var(--radius-full);
+      position: absolute;
+      top: 5px;
+      right: 6px;
+      font-size: 0.62rem;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: var(--radius-full);
     }
-    .slot-badge.booked { background: rgba(239,68,68,0.2); color: var(--color-danger); }
-    .slot-badge.maintenance { background: rgba(245,158,11,0.2); color: var(--color-warning); }
 
-    /* Booking summary */
-    .summary-panel { padding: 24px; }
-    .summary-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 16px; }
-    .summary-empty { text-align: center; color: var(--text-muted); padding: 20px 0; font-size: 0.9rem; }
-    .summary-items { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
+    .slot-badge.booked      { background: #E2E8F0; color: #64748B; }
+    .slot-badge.holding     { background: #FDE68A; color: #92400E; }
+    .slot-badge.maintenance { background: #E2E8F0; color: #64748B; }
+    .slot-badge.selected    { background: rgba(255, 255, 255, 0.22); color: #FFFFFF; }
+
+    .slots-error {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 36px 20px;
+      background: #FEF2F2;
+      border: 1px dashed #FCA5A5;
+      border-radius: var(--radius-md);
+      color: var(--text-secondary);
+    }
+
+    .booking-sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      position: sticky;
+      top: 86px;
+    }
+
+    .summary-panel {
+      padding: 22px;
+    }
+
+    .summary-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--text-primary);
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .summary-empty {
+      text-align: center;
+      color: var(--text-muted);
+      padding: 24px 12px;
+      font-size: 0.88rem;
+      background: var(--bg-base);
+      border-radius: var(--radius-md);
+      border: 1px dashed var(--border-strong);
+    }
+
+    .summary-items {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
     .summary-item {
-      display: flex; justify-content: space-between; align-items: center;
-      padding: 10px 14px; background: rgba(255,255,255,0.04);
-      border-radius: var(--radius-sm); border: 1px solid var(--border-subtle);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      background: var(--bg-base);
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-normal);
     }
-    .si-label { font-size: 0.85rem; color: var(--text-secondary); }
-    .si-value { font-size: 0.9rem; font-weight: 600; }
-    .si-remove { background: none; border: none; color: var(--color-danger); cursor: pointer; font-size: 0.85rem; opacity: 0.7; transition: opacity var(--transition); }
-    .si-remove:hover { opacity: 1; }
-    .summary-total { display: flex; justify-content: space-between; align-items: center; padding-top: 14px; border-top: 1px solid var(--border-subtle); }
-    .total-label { font-weight: 600; font-size: 0.95rem; }
-    .total-amount { font-size: 1.5rem; font-weight: 800; }
-    .total-amount span { font-size: 0.85rem; font-weight: 500; color: var(--text-muted); }
 
-    /* Loading skeleton */
-    .skeleton { background: linear-gradient(90deg, var(--bg-elevated) 25%, rgba(255,255,255,0.05) 50%, var(--bg-elevated) 75%); background-size: 200% 100%; animation: shimmer 1.5s infinite; border-radius: var(--radius-sm); }
-    @keyframes shimmer { 0%{background-position:200% 0;}100%{background-position:-200% 0;} }
+    .si-label {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
 
-    /* Step indicator */
-    .step-bar { display: flex; align-items: center; gap: 0; margin-bottom: 28px; }
-    .step-item { display: flex; align-items: center; gap: 8px; }
-    .step-num { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 700; border: 2px solid var(--border-normal); color: var(--text-muted); transition: all var(--transition); }
-    .step-label { font-size: 0.82rem; color: var(--text-muted); font-weight: 500; }
-    .step-item.active .step-num { background: var(--color-primary); border-color: var(--color-primary); color: #fff; box-shadow: 0 0 12px rgba(108,99,255,0.5); }
-    .step-item.active .step-label { color: var(--text-primary); font-weight: 600; }
-    .step-item.done .step-num { background: var(--color-success); border-color: var(--color-success); color: #fff; }
-    .step-connector { width: 40px; height: 2px; background: var(--border-subtle); margin: 0 4px; }
-    .step-connector.done { background: var(--color-success); }
+    .si-value {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--color-primary-dark);
+    }
+
+    .si-remove {
+      background: #FFFFFF;
+      border: 1px solid var(--border-normal);
+      color: var(--text-muted);
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.76rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: all var(--transition);
+    }
+
+    .si-remove:hover {
+      background: var(--color-danger-bg);
+      border-color: #FECACA;
+      color: var(--color-danger-text);
+    }
+
+    .summary-total {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-normal);
+    }
+
+    .total-label {
+      font-weight: 700;
+      font-size: 0.94rem;
+      color: var(--text-primary);
+    }
+
+    .total-amount {
+      font-size: 1.45rem;
+      font-weight: 800;
+      color: var(--color-primary-dark);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .total-amount span {
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .facility-card {
+      padding: 18px 20px;
+    }
+
+    .facility-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+      margin-top: 12px;
+    }
+
+    .facility-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .amenity-check-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .amenity-check-item {
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .amenity-check-dot {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--color-primary-light);
+      color: var(--color-primary-dark);
+      font-size: 0.68rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
   </style>
 </head>
 <body>
-<!-- Toast container -->
 <div class="toast-container" id="toastContainer"></div>
 
-<!-- Navbar -->
 <nav class="navbar">
   <div class="navbar-inner">
     <a href="/index.html" class="navbar-brand">
       <div class="logo-icon">⚡</div>
-      SmartBook
+      <span>Smart<span class="brand-accent">Book</span></span>
     </a>
     <div class="navbar-links">
-      <a href="/index.html" class="active" id="nav-calendar">📅 Đặt lịch</a>
-      <a href="/checkout.html" id="nav-checkout">🛒 Thanh toán</a>
-      <a href="/admin-login.html" id="nav-admin">🛡️ Admin</a>
+      <a href="/index.html" class="active" id="nav-calendar">Đặt sân</a>
+      <a href="/checkout.html" id="nav-checkout">Thanh toán</a>
+      <a href="/admin-login.html" class="nav-cta" id="nav-admin">Quản trị</a>
     </div>
   </div>
 </nav>
 
-<!-- Hero -->
-<div class="page-hero">
-  <div style="position:relative;z-index:1;">
-    <div class="badge badge-primary" style="margin-bottom:12px;">🏟️ Đặt lịch trực tuyến</div>
-    <h1>Chọn <span class="gradient-text">Sân & Khung giờ</span></h1>
-    <p style="margin-top:10px;max-width:520px;margin-left:auto;margin-right:auto;">Xem lịch theo ngày, chọn loại sân thể thao hoặc phòng họp, và đặt khung giờ phù hợp trong vài giây.</p>
+<section class="hero-banner">
+  <div class="container">
+    <div class="hero-top">
+      <div>
+        <div class="badge badge-primary" style="margin-bottom:10px;">Đặt sân trực tuyến · Xác nhận tức thì</div>
+        <h1>Tìm &amp; đặt <span class="gradient-text">sân thể thao</span> gần bạn</h1>
+        <p class="hero-subtitle">Kiểm tra khung giờ trống theo thời gian thực, giữ chỗ 5 phút, thanh toán MoMo và nhận vé QR ngay lập tức.</p>
+      </div>
+      <div class="step-bar">
+        <div class="step-item active">
+          <div class="step-num">1</div>
+          <div class="step-label">Chọn Sân &amp; Giờ</div>
+        </div>
+        <div class="step-connector"></div>
+        <div class="step-item" id="step2">
+          <div class="step-num">2</div>
+          <div class="step-label">Thanh toán</div>
+        </div>
+        <div class="step-connector"></div>
+        <div class="step-item">
+          <div class="step-num">3</div>
+          <div class="step-label">Vé QR</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="search-filter-row">
+      <div class="pill-bar" id="sportFilterBar">
+        <button class="pill-btn active" type="button" data-filter="all" onclick="filterVenues('all', this)">Tất cả</button>
+        <button class="pill-btn" type="button" data-filter="san-cau-long" onclick="filterVenues('san-cau-long', this)">🏸 Cầu lông</button>
+        <button class="pill-btn" type="button" data-filter="san-bong-da" onclick="filterVenues('san-bong-da', this)">⚽ Bóng đá</button>
+        <button class="pill-btn" type="button" data-filter="san-bong-ro" onclick="filterVenues('san-bong-ro', this)">🏀 Bóng rổ</button>
+        <button class="pill-btn" type="button" data-filter="phong-hop" onclick="filterVenues('phong-hop', this)">💼 Phòng họp</button>
+      </div>
+      <div class="search-box">
+        <span class="search-box-icon">🔍</span>
+        <input class="form-input" type="search" id="venueSearch" placeholder="Tìm theo tên sân hoặc tiện ích..." oninput="onSearchVenue(this.value)"/>
+      </div>
+    </div>
   </div>
-</div>
+</section>
 
-<!-- Step bar -->
-<div class="container">
-  <div class="step-bar">
-    <div class="step-item active">
-      <div class="step-num">1</div>
-      <div class="step-label">Chọn Sân & Giờ</div>
+<main class="container">
+  <section class="section-block">
+    <div class="section-head">
+      <div>
+        <h2>Danh sách sân &amp; phòng</h2>
+        <p style="font-size:0.86rem;color:var(--text-muted);margin-top:2px;">Chọn một địa điểm bên dưới để xem khung giờ trống theo ngày</p>
+      </div>
+      <span class="badge badge-success">Mở cửa 06:00 – 22:00</span>
     </div>
-    <div class="step-connector"></div>
-    <div class="step-item" id="step2">
-      <div class="step-num">2</div>
-      <div class="step-label">Thanh toán</div>
+    <div class="venue-grid" id="venueGrid"></div>
+  </section>
+
+  <section class="booking-layout" id="bookingSection">
+    <div class="booking-main">
+      <div class="glass-card date-card">
+        <div class="date-card-head">
+          <div>
+            <h3 style="font-size:1rem;">Chọn ngày đặt lịch</h3>
+            <p style="font-size:0.8rem;color:var(--text-muted);">Chọn nhanh ngày bên dưới hoặc mở lịch tháng</p>
+          </div>
+          <button class="btn btn-ghost btn-sm" type="button" id="toggleCalendarBtn" onclick="toggleMonthCalendar()">📅 Lịch tháng</button>
+        </div>
+
+        <div class="date-strip" id="dateStrip"></div>
+
+        <div class="mini-cal-drawer" id="monthCalendarDrawer">
+          <div class="cal-nav">
+            <button class="cal-nav-btn" type="button" id="prevMonth" aria-label="Tháng trước">&#8249;</button>
+            <span class="cal-month-title" id="calMonthTitle"></span>
+            <button class="cal-nav-btn" type="button" id="nextMonth" aria-label="Tháng sau">&#8250;</button>
+          </div>
+          <div class="cal-grid">
+            <div class="cal-day-header">CN</div>
+            <div class="cal-day-header">T2</div>
+            <div class="cal-day-header">T3</div>
+            <div class="cal-day-header">T4</div>
+            <div class="cal-day-header">T5</div>
+            <div class="cal-day-header">T6</div>
+            <div class="cal-day-header">T7</div>
+          </div>
+          <div class="cal-grid" id="calDayGrid" style="margin-top:4px;"></div>
+        </div>
+      </div>
+
+      <div class="glass-card slot-card">
+        <div class="timegrid-header">
+          <div>
+            <div class="date-display" id="displayDate">Đang tải...</div>
+            <div class="venue-sub-label" id="venueLabel"></div>
+          </div>
+          <div class="legend">
+            <div class="legend-item"><span class="legend-swatch ls-available"></span>Trống</div>
+            <div class="legend-item"><span class="legend-swatch ls-selected"></span>Đang chọn</div>
+            <div class="legend-item"><span class="legend-swatch ls-holding"></span>Đang giữ</div>
+            <div class="legend-item"><span class="legend-swatch ls-booked"></span>Đã đặt / Bảo trì</div>
+            <button class="btn btn-ghost btn-sm" type="button" id="refreshSlotsBtn" onclick="fetchSlots(true)">↻ Làm mới</button>
+          </div>
+        </div>
+        <div class="time-grid" id="timeGrid"></div>
+      </div>
     </div>
-    <div class="step-connector"></div>
-    <div class="step-item">
-      <div class="step-num">3</div>
-      <div class="step-label">Xác nhận</div>
+
+    <aside class="booking-sidebar">
+      <div class="glass-card summary-panel">
+        <div class="summary-title">
+          <span>Tóm tắt đơn đặt sân</span>
+          <span class="badge badge-primary">Tối đa 4 slot</span>
+        </div>
+        <div id="summaryEmpty" class="summary-empty">
+          Chưa chọn khung giờ nào.<br/>Bấm vào khung giờ viền xanh để thêm vào đơn.
+        </div>
+        <div id="summaryItems" class="summary-items" style="display:none;"></div>
+        <div id="summaryTotal" class="summary-total" style="display:none;">
+          <div>
+            <div class="total-label">Tổng thanh toán</div>
+            <div style="font-size:0.78rem;color:var(--text-muted);">Giữ chỗ 5 phút khi chuyển bước</div>
+          </div>
+          <div class="total-amount" id="totalAmount">0 <span>đ</span></div>
+        </div>
+        <button class="btn btn-primary w-full btn-lg" type="button" id="bookBtn" style="margin-top:16px;display:none;" onclick="proceedToCheckout()">
+          Tiếp tục thanh toán →
+        </button>
+      </div>
+
+      <div class="glass-card facility-card">
+        <h4 style="font-size:0.95rem;">Tiện ích &amp; Thông tin khu sân</h4>
+        <div class="amenity-check-grid">
+          <div class="amenity-check-item"><span class="amenity-check-dot">✓</span>Bãi gửi xe rộng</div>
+          <div class="amenity-check-item"><span class="amenity-check-dot">✓</span>Đèn LED chuẩn thi đấu</div>
+          <div class="amenity-check-item"><span class="amenity-check-dot">✓</span>Nước uống &amp; tủ đồ</div>
+          <div class="amenity-check-item"><span class="amenity-check-dot">✓</span>Check-in QR siêu tốc</div>
+        </div>
+        <div class="facility-list">
+          <div class="facility-row"><span>📍</span><span>123 Đường Thể Thao, Q.3, TP.HCM</span></div>
+          <div class="facility-row"><span>⏰</span><span>Giờ hoạt động: 06:00 – 22:00 (nghỉ trưa 12:00 – 13:00)</span></div>
+          <div class="facility-row"><span>📞</span><span>Hotline hỗ trợ: 1800 6868</span></div>
+        </div>
+      </div>
+    </aside>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div>
+        <div class="navbar-brand" style="margin-bottom:10px;">
+          <div class="logo-icon">⚡</div>
+          <span>Smart<span class="brand-accent">Book</span></span>
+        </div>
+        <p style="font-size:0.85rem;color:var(--text-muted);max-width:340px;">
+          Nền tảng đặt lịch sân thể thao và phòng họp trực tuyến với cơ chế chống trùng lịch, thanh toán MoMo và vé QR điện tử.
+        </p>
+      </div>
+      <div>
+        <div class="footer-title">Khám phá</div>
+        <ul class="footer-list">
+          <li><a href="/index.html">Đặt lịch sân</a></li>
+          <li><a href="/checkout.html">Thanh toán đơn hàng</a></li>
+          <li><a href="/admin-login.html">Cổng Quản trị viên</a></li>
+        </ul>
+      </div>
+      <div>
+        <div class="footer-title">Liên hệ</div>
+        <ul class="footer-list">
+          <li>123 Đường Thể Thao, Q.3, TP.HCM</li>
+          <li>Hotline: 1800 6868</li>
+          <li>Giờ mở cửa: 06:00 – 22:00 hằng ngày</li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 SmartBook System. All rights reserved.</span>
+      <span>Thanh toán an toàn qua MoMo · Xác thực vé QR JWT</span>
     </div>
   </div>
-</div>
-
-<!-- Main layout -->
-<div class="cal-wrapper">
-  <!-- Sidebar -->
-  <aside class="sidebar">
-    <!-- Venue selector -->
-    <div>
-      <h3 style="margin-bottom:14px;font-size:1rem;">🏟️ Chọn Loại Sân / Phòng</h3>
-      <div class="venue-grid" id="venueGrid"></div>
-    </div>
-
-    <!-- Mini calendar -->
-    <div class="glass-card mini-calendar">
-      <div class="cal-nav">
-        <button class="cal-nav-btn" id="prevMonth" aria-label="Tháng trước">&#8249;</button>
-        <span class="cal-month-title" id="calMonthTitle"></span>
-        <button class="cal-nav-btn" id="nextMonth" aria-label="Tháng sau">&#8250;</button>
-      </div>
-      <div class="cal-grid">
-        <div class="cal-day-header">CN</div>
-        <div class="cal-day-header">T2</div>
-        <div class="cal-day-header">T3</div>
-        <div class="cal-day-header">T4</div>
-        <div class="cal-day-header">T5</div>
-        <div class="cal-day-header">T6</div>
-        <div class="cal-day-header">T7</div>
-      </div>
-      <div class="cal-grid" id="calDayGrid" style="margin-top:4px;"></div>
-    </div>
-
-    <!-- Info box -->
-    <div class="glass-card" style="padding:18px;">
-      <h4 style="font-size:0.95rem;margin-bottom:10px;">ℹ️ Thông tin</h4>
-      <div style="font-size:0.82rem;color:var(--text-secondary);line-height:1.8;">
-        <div>📍 Địa chỉ: 123 Đường Thể Thao, Q.3, TP.HCM</div>
-        <div>⏰ Giờ mở: 06:00 – 22:00</div>
-        <div>📞 Hotline: 1800 6868</div>
-        <div style="margin-top:8px;padding:8px 10px;background:rgba(108,99,255,0.1);border-radius:8px;color:var(--color-primary-light);">
-          💡 Chọn khung giờ rồi bấm <strong>"Đặt ngay"</strong>
-        </div>
-      </div>
-    </div>
-  </aside>
-
-  <!-- Main -->
-  <main class="main-area">
-    <!-- Time grid card -->
-    <div class="glass-card" style="overflow:hidden;">
-      <div class="timegrid-header" style="padding:20px 20px 16px;">
-        <div>
-          <div class="date-display" id="displayDate">Đang tải...</div>
-          <div id="venueLabel" style="font-size:0.85rem;color:var(--text-muted);margin-top:4px;"></div>
-        </div>
-        <div class="legend">
-          <div class="legend-item"><div class="legend-dot ld-available"></div>Trống</div>
-          <div class="legend-item"><div class="legend-dot ld-selected"></div>Đã chọn</div>
-          <div class="legend-item"><div class="legend-dot ld-booked"></div>Đã đặt</div>
-          <div class="legend-item"><div class="legend-dot ld-maintenance"></div>Bảo trì</div>
-        </div>
-      </div>
-      <div class="time-grid" id="timeGrid">
-        <!-- Slots rendered by JS -->
-      </div>
-    </div>
-
-    <!-- Summary -->
-    <div class="glass-card summary-panel">
-      <div class="summary-title">🛒 Tóm tắt đặt lịch</div>
-      <div id="summaryEmpty" class="summary-empty">Chưa chọn khung giờ nào</div>
-      <div id="summaryItems" class="summary-items" style="display:none;"></div>
-      <div id="summaryTotal" class="summary-total" style="display:none;">
-        <div>
-          <div class="total-label">Tổng thanh toán</div>
-          <div style="font-size:0.8rem;color:var(--text-muted);margin-top:2px;">Bao gồm VAT</div>
-        </div>
-        <div class="total-amount gradient-text" id="totalAmount">0 <span>đ</span></div>
-      </div>
-      <button class="btn btn-primary w-full btn-lg" id="bookBtn" style="margin-top:20px;display:none;" onclick="proceedToCheckout()">
-        ⚡ Đặt ngay →
-      </button>
-    </div>
-  </main>
-</div>
+</footer>
 
 <script src="/js/calendar.js"></script>
 </body>
