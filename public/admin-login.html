@@ -234,13 +234,19 @@
 <script>
 'use strict';
 
+function escapeHtml(str) {
+  return String(str ?? '').replace(/[&<>"']/g, (c) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+}
+
 function showToast(type, title, msg) {
   const icons = { success: '✅', error: '❌', warning: '⚠️', info: 'ℹ️' };
   const tc = document.getElementById('toastContainer');
   const t = document.createElement('div');
   t.className = `toast toast-${type}`;
   t.innerHTML = `<div class="toast-icon">${icons[type] || '📢'}</div>
-    <div class="toast-body"><div class="toast-title">${title}</div><div class="toast-msg">${msg}</div></div>`;
+    <div class="toast-body"><div class="toast-title">${escapeHtml(title)}</div><div class="toast-msg">${escapeHtml(msg)}</div></div>`;
   tc.appendChild(t);
   setTimeout(() => { t.classList.add('removing'); setTimeout(() => t.remove(), 350); }, 4000);
 }
