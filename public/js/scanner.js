@@ -183,15 +183,21 @@ async function handleImageScan(event) {
     return;
   }
 
+  let fileScanner = null;
   try {
     if (isScanning) await stopScanner();
-    const fileScanner = new Html5Qrcode('qrFileTemp', { verbose: false });
+    fileScanner = new Html5Qrcode('qrFileTemp', { verbose: false });
     const decodedText = await fileScanner.scanFile(file, false);
-    fileScanner.clear();
     playBeep(440, 100);
     processQRCode(decodedText);
   } catch {
     showToast('error', 'Không đọc được mã QR', 'Không tìm thấy mã QR hợp lệ trong ảnh đã chọn.');
+  } finally {
+    if (fileScanner) {
+      try { fileScanner.clear(); } catch { /* ignore */ }
+    }
+    const holder = document.getElementById('qrFileTemp');
+    if (holder) holder.innerHTML = '';
   }
 }
 
