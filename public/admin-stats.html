@@ -288,6 +288,11 @@ function barPath(x, y, w, h) {
 
 function renderDayChart(rows) {
   const el = $('dayChart');
+  if (!Array.isArray(rows) || rows.length === 0) {
+    el.innerHTML = '<div class="empty">Chưa có dữ liệu biểu đồ</div>';
+    $('dayTable').innerHTML = '';
+    return;
+  }
   const W = Math.max(el.clientWidth, 320), H = 260;
   const m = { t: 10, r: 8, b: 26, l: 46 };
   const iw = W - m.l - m.r, ih = H - m.t - m.b;

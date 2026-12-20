@@ -147,8 +147,16 @@ async function verifySlotsStillAvailable() {
       `/api/slots?venueId=${encodeURIComponent(booking.venue.id)}&date=${encodeURIComponent(booking.date)}`,
       { cache: 'no-store' }
     );
-    if (!res.ok) return;
-    const data = await res.json();
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      if (res.status === 400 || res.status === 404) {
+        hasSlotConflict = true;
+        document.getElementById('confirmBtn').disabled = true;
+        const msg = data.error || data.message || 'Thông tin sân hoặc ngày đặt không còn hợp lệ.';
+        showSlotAlert('⚠️ Đơn đặt sân không hợp lệ', msg);
+      }
+      return;
+    }
     const apiMap = new Map((data.slots || []).map((s) => [s.start, s]));
 
     const blocked = [];
@@ -344,6 +352,11 @@ async function confirmBooking() {
           btn.disabled = true;
           return;
         }
+        if (bookingRes.status === 503) {
+          showToast('warning', 'Dịch vụ giữ chỗ tạm bận', msg || 'Hệ thống giữ chỗ (Redis) tạm thời chưa sẵn sàng. Vui lòng thử lại sau ít giây.');
+          setButtonLoading(btn, false);
+          return;
+        }
         throw new Error(msg);
       }
 
@@ -379,6 +392,19 @@ async function confirmBooking() {
 
       if (!momoRes.ok) {
         const msg = momoData.message || momoData.error || `Lỗi tạo thanh toán MoMo (HTTP ${momoRes.status})`;
+        if (momoRes.status === 409) {
+          createdBookingId = null;
+          if (/hết hạn|het han|chờ thanh toán/i.test(msg)) {
+            clearInterval(countdownInterval);
+            handleHoldExpired();
+            return;
+          }
+          showSlotAlert('⚠️ Không thể khởi tạo thanh toán MoMo', msg);
+          showToast('error', 'Xung đột đơn thanh toán', msg);
+          btn.disabled = true;
+          btn.innerHTML = 'Vui lòng chọn lại khung giờ';
+          return;
+        }
         throw new Error(msg);
       }
 

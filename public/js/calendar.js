@@ -7,7 +7,6 @@ const VENUES = [
     icon: '🏸',
     unit: 'sân',
     price: 80000,
-    rating: '4.9',
     location: 'Nhà thi đấu A · Q.3',
     amenities: ['Thảm PVC chuẩn', 'Đèn chống chói', 'Gửi xe'],
     image: '/images/badminton.jpg'
@@ -18,7 +17,6 @@ const VENUES = [
     icon: '⚽',
     unit: 'sân',
     price: 200000,
-    rating: '4.8',
     location: 'Sân cỏ nhân tạo · Q.3',
     amenities: ['Cỏ 7 người', 'Đèn pha đêm', 'Nước miễn phí'],
     image: '/images/football.jpg'
@@ -29,7 +27,6 @@ const VENUES = [
     icon: '🏀',
     unit: 'sân',
     price: 120000,
-    rating: '4.9',
     location: 'Nhà thi đấu B · Q.3',
     amenities: ['Sàn gỗ trong nhà', 'Bảng kính', 'Phòng thay đồ'],
     image: '/images/basketball.jpg'
@@ -40,7 +37,6 @@ const VENUES = [
     icon: '💼',
     unit: 'phòng',
     price: 150000,
-    rating: '4.9',
     location: 'Tầng 2 Khu văn phòng · Q.3',
     amenities: ['Màn hình 4K', 'Wi-Fi tốc độ cao', 'Máy lạnh'],
     image: '/images/meeting.jpg'
@@ -57,10 +53,12 @@ let state = {
   apiSlots: [],
   loadError: null,
   activeFilter: 'all',
-  searchQuery: ''
+  searchQuery: '',
+  venueAvailability: {}
 };
 
 let latestFetchSeq = 0;
+let latestSummarySeq = 0;
 
 function formatMoney(n) {
   return Number(n || 0).toLocaleString('vi-VN');
@@ -145,17 +143,40 @@ function renderVenues() {
 
   grid.innerHTML = filtered.map((v) => {
     const isSel = state.selectedVenue.id === v.id;
+    const avail = state.venueAvailability[v.id];
+    let badgeClass = '';
+    let badgeText = 'Available';
+    let pillClass = '';
+    let pillText = 'Đang tải...';
+
+    if (avail) {
+      if (avail.maintenance) {
+        badgeClass = ' maintenance';
+        badgeText = 'Bảo trì';
+        pillClass = ' maintenance';
+        pillText = 'Tạm đóng';
+      } else if (avail.available === 0) {
+        badgeClass = ' full';
+        badgeText = 'Hết chỗ';
+        pillClass = ' full';
+        pillText = `0/${avail.total} trống`;
+      } else {
+        badgeText = 'Available';
+        pillText = `${avail.available}/${avail.total} trống`;
+      }
+    }
+
     return `
       <article class="venue-card ${isSel ? 'selected' : ''}" onclick="selectVenue('${v.id}', true)" id="venue-${v.id}">
         <div class="venue-cover">
           <img src="${v.image}" alt="${escapeHtml(v.name)}" loading="lazy" onerror="this.style.display='none'"/>
           ${isSel ? '<span class="venue-selected-pill">Đang chọn</span>' : ''}
-          <span class="venue-status-badge">Available</span>
+          <span class="venue-status-badge${badgeClass}">${badgeText}</span>
         </div>
         <div class="venue-body">
           <div class="venue-title-row">
             <div class="venue-name">${v.icon} ${escapeHtml(v.name)}</div>
-            <span class="venue-rating">★ ${v.rating}</span>
+            <span class="venue-rating${pillClass}">${pillText}</span>
           </div>
           <div class="venue-meta">${escapeHtml(v.location)} · Theo giờ / ${escapeHtml(v.unit)}</div>
           <div class="venue-amenities">
@@ -168,6 +189,36 @@ function renderVenues() {
         </div>
       </article>`;
   }).join('');
+}
+
+function summarizeSlots(slots) {
+  const total = slots.length;
+  const available = slots.filter((s) => normalizeSlotStatus(s.status) === 'available').length;
+  const maintenance = total > 0 && slots.every((s) => normalizeSlotStatus(s.status) === 'maintenance');
+  return { total, available, maintenance };
+}
+
+async function syncOtherVenues() {
+  const seq = ++latestSummarySeq;
+  const dateStr = formatDateISO(state.selectedDate);
+  const others = VENUES.filter((v) => v.id !== state.selectedVenue.id);
+
+  await Promise.allSettled(others.map(async (v) => {
+    const res = await fetch(`/api/slots?venueId=${encodeURIComponent(v.id)}&date=${encodeURIComponent(dateStr)}`, {
+      cache: 'no-store'
+    });
+    if (!res.ok) return;
+    const data = await res.json().catch(() => ({}));
+    if (seq !== latestSummarySeq || !Array.isArray(data.slots)) return;
+    if (data.slots.length > 0 && typeof data.slots[0].price === 'number') {
+      v.price = data.slots[0].price;
+    }
+    state.venueAvailability[v.id] = summarizeSlots(data.slots);
+  }));
+
+  if (seq === latestSummarySeq) {
+    renderVenues();
+  }
 }
 
 function selectVenue(id, scrollToSlots = false) {
@@ -265,11 +316,14 @@ function selectDate(date) {
   state.selectedDate = date;
   state.calViewDate = new Date(date.getFullYear(), date.getMonth(), 1);
   state.selectedSlots = [];
+  state.venueAvailability = {};
+  renderVenues();
   renderDateStrip();
   renderCalendar();
   updateSummary();
   document.getElementById('displayDate').textContent = formatDateVi(date);
   fetchSlots();
+  syncOtherVenues();
 }
 
 document.getElementById('prevMonth').addEventListener('click', () => {
@@ -317,12 +371,11 @@ async function fetchSlots(showFeedback = false) {
     }));
 
     if (state.apiSlots.length > 0 && typeof state.apiSlots[0].price === 'number') {
-      if (state.selectedVenue.price !== state.apiSlots[0].price) {
-        state.selectedVenue.price = state.apiSlots[0].price;
-        renderVenues();
-        updateVenueLabel();
-      }
+      state.selectedVenue.price = state.apiSlots[0].price;
     }
+    state.venueAvailability[venueId] = summarizeSlots(state.apiSlots);
+    renderVenues();
+    updateVenueLabel();
 
     const statusMap = new Map(state.apiSlots.map((s) => [s.start, s.status]));
     const conflictSlots = state.selectedSlots.filter((s) => statusMap.get(s.start) !== 'available');
@@ -521,6 +574,7 @@ function init() {
   updateVenueLabel();
   document.getElementById('displayDate').textContent = formatDateVi(state.selectedDate);
   fetchSlots();
+  syncOtherVenues();
 }
 
 init();
