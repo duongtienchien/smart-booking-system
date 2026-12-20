@@ -2,7 +2,7 @@ const path = require('path');
 const express = require('express');
 const cors = require('cors');
 const { PORT, momo } = require('./src/config/env');
-
+const bookingStore = require('./src/store/bookingStore');
 const app = express();
 
 // ---- Middleware ----
@@ -74,6 +74,25 @@ app.use((req, res) => {
 // ================================================
 
 if (require.main === module) {
+        // Don cac lich da het han khi khoi dong
+    bookingStore.expireBookings();
+
+    // Tu dong kiem tra het han moi 5 giay
+    setInterval(() => {
+        try {
+
+            const result = bookingStore.expireBookings();
+
+            if (result.changes > 0) {
+                console.log(
+                    `[Booking] Da giai phong ${result.changes} slot het han`
+                );
+            }
+
+        } catch (error) {
+            console.error('[Expiry]', error.message);
+        }
+    }, 5000).unref();
 
     app.listen(PORT, () => {
 

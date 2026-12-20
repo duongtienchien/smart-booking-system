@@ -1,32 +1,28 @@
 const express = require('express');
-const db = require('../config/database');
+const store = require('../store/bookingStore');
 
 const router = express.Router();
 
-// Danh sach khung gio giong Frontend
 const TIME_SLOTS = [];
 
 for (let hour = 6; hour < 22; hour++) {
 
-    // Nghi trua
     if (hour === 12) {
         continue;
     }
 
-    const start = String(hour).padStart(2, '0') + ':00';
-    const end = String(hour + 1).padStart(2, '0') + ':00';
-
-    TIME_SLOTS.push({ start, end });
+    TIME_SLOTS.push({
+        start: String(hour).padStart(2, '0') + ':00',
+        end: String(hour + 1).padStart(2, '0') + ':00'
+    });
 }
 
-// GET /api/slots?venueId=...&date=...
 router.get('/', (req, res) => {
 
     try {
 
         const { venueId, date } = req.query;
 
-        // Kiem tra du lieu dau vao
         if (
             typeof venueId !== 'string' ||
             typeof date !== 'string' ||
@@ -48,11 +44,10 @@ router.get('/', (req, res) => {
             });
         }
 
-        // Tim san trong SQLite
-        const venue = db.prepare(`
-            SELECT * FROM venues
-            WHERE id = ?
-        `).get(venueId);
+        // Giai phong cac don het han
+        store.expireBookings();
+
+        const venue = store.getVenue(venueId);
 
         if (!venue) {
             return res.status(404).json({
@@ -60,20 +55,11 @@ router.get('/', (req, res) => {
             });
         }
 
-        // Lay cac lich dang co hieu luc
-        const bookings = db.prepare(`
-            SELECT start_time, end_time
-            FROM bookings
-            WHERE venue_id = ?
-            AND date = ?
-            AND status IN (
-                'PENDING',
-                'PAID',
-                'CHECKED_IN'
-            )
-        `).all(venueId, date);
+        const bookings = store.getActiveBookings(
+            venueId,
+            date
+        );
 
-        // Kiem tra tung khung gio
         const slots = TIME_SLOTS.map(slot => {
 
             const isBooked = bookings.some(booking => {
@@ -92,7 +78,7 @@ router.get('/', (req, res) => {
             return {
                 start: slot.start,
                 end: slot.end,
-                status: status,
+                status,
                 price: venue.price
             };
         });

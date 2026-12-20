@@ -1,6 +1,7 @@
 const { randomUUID } = require('crypto');
 const db = require('../config/database');
 const store = require('../store/bookingStore');
+const holdService = require('./holdService');
 
 // Tao loi nghiep vu
 function createError(message, statusCode) {
@@ -47,7 +48,7 @@ function normalizeDate(value) {
     return `${get('year')}-${get('month')}-${get('day')}`;
 }
 
-// Kiem tra khung gio hop le
+// Kiem tra khung gio
 function isValidSlot(slot) {
     if (
         !slot ||
@@ -73,8 +74,9 @@ function isValidSlot(slot) {
         end === start + 1;
 }
 
-// Tao don dat san
-function createBooking(body) {
+// Tao don dat san va giu cho Redis
+async function createBooking(body) {
+
     const { venue, date, slots, customer } = body || {};
 
     if (
@@ -95,42 +97,96 @@ function createBooking(body) {
             customer.phone.replace(/\s/g, '')
         )
     ) {
-        throw createError('Thong tin khach hang khong hop le', 400);
+        throw createError(
+            'Thong tin khach hang khong hop le',
+            400
+        );
     }
 
     if (slots.length < 1 || slots.length > 4) {
-        throw createError('Chi duoc dat tu 1 den 4 slot', 400);
+        throw createError(
+            'Chi duoc dat tu 1 den 4 slot',
+            400
+        );
     }
 
     const bookingDate = normalizeDate(date);
     const today = normalizeDate(new Date().toISOString());
 
     if (bookingDate < today) {
-        throw createError('Khong the dat ngay trong qua khu', 400);
+        throw createError(
+            'Khong the dat ngay trong qua khu',
+            400
+        );
     }
 
     const selected = new Set();
 
     for (const slot of slots) {
         if (!isValidSlot(slot)) {
-            throw createError('Khung gio khong hop le', 400);
+            throw createError(
+                'Khung gio khong hop le',
+                400
+            );
         }
 
         if (selected.has(slot.start)) {
-            throw createError('Danh sach co slot bi lap', 400);
+            throw createError(
+                'Danh sach co slot bi lap',
+                400
+            );
         }
 
         selected.add(slot.start);
     }
 
-    // Ma don dung chung cho tat ca slot
-    const bookingId = 'SB-' + randomUUID().toUpperCase();
+    const bookingId =
+        'SB-' + randomUUID().toUpperCase();
+
     const bookingCode = bookingId;
 
-    // Khoa ghi SQLite trong qua trinh dat san
-    db.exec('BEGIN IMMEDIATE');
+    const expiresAt =
+        Date.now() + holdService.HOLD_SECONDS * 1000;
+
+    // Tao Redis key truoc khi ghi SQLite
+    let holdCreated;
 
     try {
+        holdCreated = await holdService.createHold(
+            bookingId,
+            {
+                venueId: venue.id,
+                date: bookingDate,
+                slots: slots.map(slot => ({
+                    start: slot.start,
+                    end: slot.end
+                })),
+                expiresAt
+            }
+        );
+    } catch (error) {
+        console.error('[Redis]', error.message);
+
+        throw createError(
+            'He thong giu cho tam thoi khong kha dung',
+            503
+        );
+    }
+
+    if (!holdCreated) {
+        throw createError('Khong the tao giu cho', 503);
+    }
+
+    let transactionStarted = false;
+
+    try {
+
+        // Bat dau transaction SQLite
+        db.exec('BEGIN IMMEDIATE');
+        transactionStarted = true;
+
+        store.expireBookings();
+
         const venueData = store.getVenue(venue.id);
 
         if (!venueData) {
@@ -141,8 +197,13 @@ function createBooking(body) {
             throw createError('San dang bao tri', 409);
         }
 
-        // Kiem tra tat ca slot truoc khi luu
+        if (Date.now() >= expiresAt) {
+            throw createError('Phien giu cho da het han', 409);
+        }
+
+        // Kiem tra trung lich
         for (const slot of slots) {
+
             const conflict = store.findConflict(
                 venue.id,
                 bookingDate,
@@ -158,8 +219,9 @@ function createBooking(body) {
             }
         }
 
-        // Luu tung slot vao SQLite
+        // Luu tat ca slot
         for (const slot of slots) {
+
             store.insertBooking({
                 id: randomUUID(),
                 bookingCode,
@@ -167,11 +229,12 @@ function createBooking(body) {
                 date: bookingDate,
                 start: slot.start,
                 end: slot.end,
-                customer
+                customer,
+                expiresAt,
+                price: venueData.price
             });
         }
 
-        // Tinh tien tu database, khong tin gia frontend
         const total = venueData.price * slots.length;
 
         const result = {
@@ -179,24 +242,50 @@ function createBooking(body) {
             bookingCode,
             venue: venueData,
             date: bookingDate,
+
             slots: slots.map(slot => ({
                 start: slot.start,
                 end: slot.end,
                 price: venueData.price
             })),
+
             customer,
             total,
             status: 'PENDING',
+
+            holdSeconds: holdService.HOLD_SECONDS,
+
+            expiresAt: new Date(expiresAt).toISOString(),
+
             createdAt: new Date().toISOString()
         };
 
         db.exec('COMMIT');
+        transactionStarted = false;
+
+        console.log(`[Booking] Da giu cho ${bookingId}`);
 
         return result;
 
     } catch (error) {
 
-        db.exec('ROLLBACK');
+        if (transactionStarted) {
+            try {
+                db.exec('ROLLBACK');
+            } catch (rollbackError) {
+                console.error(
+                    '[Rollback]',
+                    rollbackError.message
+                );
+            }
+        }
+
+        // Dat san that bai thi xoa Redis key
+        try {
+            await holdService.releaseHold(bookingId);
+        } catch (redisError) {
+            console.error('[Redis]', redisError.message);
+        }
 
         throw error;
     }

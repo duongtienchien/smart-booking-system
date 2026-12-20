@@ -3,18 +3,20 @@ const bookingService = require('../services/bookingService');
 
 const router = express.Router();
 
-// POST /api/bookings
-router.post('/', (req, res) => {
+router.post('/', async (req, res) => {
 
     try {
 
-        const booking = bookingService.createBooking(req.body);
+        const booking =
+            await bookingService.createBooking(req.body);
 
         return res.status(201).json({
             success: true,
             bookingId: booking.bookingId,
             bookingCode: booking.bookingCode,
-            message: 'Dat san thanh cong, cho thanh toan',
+            message: 'Giu cho thanh cong trong 5 phut',
+            holdSeconds: booking.holdSeconds,
+            expiresAt: booking.expiresAt,
             data: booking
         });
 
