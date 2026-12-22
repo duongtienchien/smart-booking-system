@@ -309,7 +309,7 @@
 <nav class="navbar">
   <div class="navbar-inner">
     <a href="/index.html" class="navbar-brand">
-      <div class="logo-icon">⚡</div>
+      <div class="logo-icon">SB</div>
       <span>Smart<span class="brand-accent">Book</span></span>
     </a>
     <div class="navbar-links">
@@ -327,7 +327,7 @@
       <div class="badge badge-primary" style="margin-bottom:8px;">Khu vực Quản trị · Kiểm soát vé cổng</div>
       <h1>Admin <span class="gradient-text">Check-in Scanner</span></h1>
     </div>
-    <a href="/admin-stats.html" class="btn btn-outline btn-sm">📊 Xem thống kê doanh thu</a>
+    <a href="/admin-stats.html" class="btn btn-outline btn-sm">Xem thống kê doanh thu</a>
   </div>
 </header>
 
@@ -338,21 +338,21 @@
         <div class="stat-num" style="color:var(--text-primary);" id="statTotal">0</div>
         <div class="stat-label">Tổng lượt quét phiên này</div>
       </div>
-      <div class="stat-icon" style="background:var(--bg-elevated);">📷</div>
+      <div class="stat-icon" style="background:var(--bg-elevated);">QR</div>
     </div>
     <div class="glass-card stat-card">
       <div>
         <div class="stat-num" style="color:var(--color-primary-dark);" id="statSuccess">0</div>
         <div class="stat-label">Check-in hợp lệ</div>
       </div>
-      <div class="stat-icon" style="background:var(--color-primary-light);">✅</div>
+      <div class="stat-icon" style="background:var(--color-primary-light);">✓</div>
     </div>
     <div class="glass-card stat-card">
       <div>
         <div class="stat-num" style="color:var(--color-danger);" id="statFail">0</div>
         <div class="stat-label">Từ chối / Không hợp lệ</div>
       </div>
-      <div class="stat-icon" style="background:var(--color-danger-bg);">⚠️</div>
+      <div class="stat-icon" style="background:var(--color-danger-bg);">!</div>
     </div>
   </div>
 
@@ -377,11 +377,11 @@
       </div>
 
       <div class="scanner-controls">
-        <button class="btn btn-primary" type="button" id="startBtn" onclick="startScanner()">▶ Bắt đầu quét</button>
-        <button class="btn btn-danger" type="button" id="stopBtn" onclick="stopScanner()" style="display:none;">⏹ Dừng</button>
-        <button class="btn btn-outline btn-sm" type="button" onclick="triggerImageScan()">🖼️ Quét từ ảnh</button>
-        <button class="btn btn-ghost btn-sm" type="button" onclick="toggleFlash()" id="flashBtn" style="display:none;" title="Bật/tắt đèn flash">🔦</button>
-        <button class="btn btn-ghost btn-sm" type="button" onclick="switchCamera()" id="switchBtn" style="display:none;" title="Đổi camera">🔄</button>
+        <button class="btn btn-primary" type="button" id="startBtn" onclick="startScanner()">Bắt đầu quét</button>
+        <button class="btn btn-danger" type="button" id="stopBtn" onclick="stopScanner()" style="display:none;">Dừng</button>
+        <button class="btn btn-outline btn-sm" type="button" onclick="triggerImageScan()">Quét từ ảnh</button>
+        <button class="btn btn-ghost btn-sm" type="button" onclick="toggleFlash()" id="flashBtn" style="display:none;" title="Bật/tắt đèn flash">Bật đèn</button>
+        <button class="btn btn-ghost btn-sm" type="button" onclick="switchCamera()" id="switchBtn" style="display:none;" title="Đổi camera">Đổi camera</button>
         <input type="file" id="qrImageInput" accept="image/*" style="display:none;" onchange="handleImageScan(event)"/>
         <div id="qrFileTemp" style="display:none;"></div>
       </div>
@@ -401,7 +401,7 @@
         <h3 style="margin-bottom:14px;">Kết quả xác thực vé</h3>
         <div id="scanResultArea">
           <div class="scanner-placeholder">
-            <div class="ph-icon">🔍</div>
+            <div class="ph-icon">QR</div>
             <div style="font-weight:700;color:var(--text-primary);">Chưa có dữ liệu quét</div>
             <div style="font-size:0.82rem;margin-top:4px;">Bật camera, chọn ảnh QR hoặc dán chuỗi JWT để kiểm tra</div>
           </div>

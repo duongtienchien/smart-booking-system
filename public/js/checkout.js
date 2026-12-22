@@ -38,12 +38,12 @@ function escapeHtml(str) {
 }
 
 function showToast(type, title, msg) {
-  const icons = { success: '✅', error: '❌', warning: '⚠️', info: 'ℹ️' };
+  const icons = { success: '✓', error: '✕', warning: '!', info: 'i' };
   const tc = document.getElementById('toastContainer');
   if (!tc) return;
   const t = document.createElement('div');
   t.className = `toast toast-${type}`;
-  t.innerHTML = `<div class="toast-icon">${icons[type] || '📢'}</div>
+  t.innerHTML = `<div class="toast-icon">${icons[type] || 'i'}</div>
     <div class="toast-body"><div class="toast-title">${escapeHtml(title)}</div><div class="toast-msg">${escapeHtml(msg)}</div></div>`;
   tc.appendChild(t);
   setTimeout(() => { t.classList.add('removing'); setTimeout(() => t.remove(), 350); }, 4000);
@@ -122,7 +122,7 @@ function showEmptyState() {
 }
 
 function renderOrderSummary() {
-  document.getElementById('orderIcon').textContent = booking.venue.icon || '🏟️';
+  document.getElementById('orderIcon').textContent = (booking.venue.name || '').split(' ').map((w) => w[0] || '').join('').slice(0, 2).toUpperCase();
   document.getElementById('orderVenueName').textContent = booking.venue.name;
   document.getElementById('orderDate').textContent = formatDateVi(booking.date);
 
@@ -131,7 +131,7 @@ function renderOrderSummary() {
     const isConflict = conflictStarts.has(s.start);
     return `
       <div class="order-slot-item${isConflict ? ' conflict' : ''}">
-        <span class="order-slot-time">🕐 ${escapeHtml(s.start)} – ${escapeHtml(s.end)}${isConflict ? ' (đã bị giữ/đặt)' : ''}</span>
+        <span class="order-slot-time">${escapeHtml(s.start)} – ${escapeHtml(s.end)}${isConflict ? ' (đã bị giữ/đặt)' : ''}</span>
         <span class="order-slot-price">${formatMoney(s.price)}đ</span>
       </div>`;
   }).join('');
@@ -153,7 +153,7 @@ async function verifySlotsStillAvailable() {
         hasSlotConflict = true;
         document.getElementById('confirmBtn').disabled = true;
         const msg = data.error || data.message || 'Thông tin sân hoặc ngày đặt không còn hợp lệ.';
-        showSlotAlert('⚠️ Đơn đặt sân không hợp lệ', msg);
+        showSlotAlert('Đơn đặt sân không hợp lệ', msg);
       }
       return;
     }
@@ -185,7 +185,7 @@ async function verifySlotsStillAvailable() {
       hasSlotConflict = true;
       document.getElementById('confirmBtn').disabled = true;
       const msg = `Rất tiếc, khung giờ ${blocked.join(', ')} không còn trống. Vui lòng quay lại chọn khung giờ khác.`;
-      showSlotAlert('⚠️ Slot đã bị người khác giữ hoặc đặt!', msg);
+      showSlotAlert('Slot đã bị người khác giữ hoặc đặt', msg);
       showToast('error', 'Slot không còn trống', msg);
     }
   } catch { /* ignore */ }
@@ -272,7 +272,7 @@ function handleHoldExpired() {
     hint.style.color = 'var(--color-danger-text)';
   }
   showSlotAlert(
-    '⏰ Hết thời gian giữ chỗ 5 phút',
+    'Hết thời gian giữ chỗ 5 phút',
     'Phiên đặt lịch của bạn đã hết hạn và khung giờ đã được nhả lại. Vui lòng quay lại trang lịch để chọn lại.'
   );
   showToast('error', 'Hết thời gian giữ chỗ', 'Phiên 5 phút đã hết hạn. Vui lòng chọn lại khung giờ.');
@@ -344,7 +344,7 @@ async function confirmBooking() {
           hasSlotConflict = true;
           localStorage.removeItem('smartbook_pending');
           showSlotAlert(
-            '⚠️ Khung giờ vừa bị người khác giữ hoặc đặt!',
+            'Khung giờ vừa bị người khác giữ hoặc đặt',
             `${msg}. Hệ thống đã chặn đặt trùng — vui lòng quay lại chọn khung giờ trống khác.`
           );
           showToast('error', 'Slot bị người khác giữ!', msg);
@@ -399,7 +399,7 @@ async function confirmBooking() {
             handleHoldExpired();
             return;
           }
-          showSlotAlert('⚠️ Không thể khởi tạo thanh toán MoMo', msg);
+          showSlotAlert('Không thể khởi tạo thanh toán MoMo', msg);
           showToast('error', 'Xung đột đơn thanh toán', msg);
           btn.disabled = true;
           btn.innerHTML = 'Vui lòng chọn lại khung giờ';
@@ -444,7 +444,7 @@ function showConfirmModal(bookingData) {
   const code = bookingData?.bookingCode || bookingData?.bookingId || createdBookingId || '—';
   document.getElementById('ticketCode').textContent = code;
   document.getElementById('ticketMeta').innerHTML =
-    `<div style="font-weight:700;color:var(--text-primary);font-size:0.95rem;margin-bottom:4px;">${booking.venue.icon || '🏟️'} ${escapeHtml(booking.venue.name)}</div>` +
+    `<div style="font-weight:700;color:var(--text-primary);font-size:0.95rem;margin-bottom:4px;">${escapeHtml(booking.venue.name)}</div>` +
     `<div>Ngày: <strong>${escapeHtml(formatDateVi(booking.date))}</strong></div>` +
     `<div>Khung giờ: <strong>${booking.slots.map((s) => `${escapeHtml(s.start)} – ${escapeHtml(s.end)}`).join(', ')}</strong></div>` +
     `<div>Tổng tiền: <strong style="color:var(--color-primary-dark);">${formatMoney(booking.total)}đ</strong></div>`;

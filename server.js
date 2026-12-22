@@ -100,26 +100,26 @@ if (require.main === module) {
         console.log('     SMART BOOKING SYSTEM');
         console.log('==========================================');
 
-        console.log(`🚀 Server:       http://localhost:${PORT}`);
-        console.log(`📅 Calendar:     http://localhost:${PORT}/index.html`);
-        console.log(`💳 Checkout:     http://localhost:${PORT}/checkout.html`);
-        console.log(`🔐 Admin Login:  http://localhost:${PORT}/admin-login.html`);
-        console.log(`📊 Admin Stats:  http://localhost:${PORT}/admin-stats.html`);
-        console.log(`🛡️ Admin Scan:   http://localhost:${PORT}/admin-scan.html`);
-        console.log(`❤️ Health API:   http://localhost:${PORT}/api/health`);
+        console.log(`Server:       http://localhost:${PORT}`);
+        console.log(`Calendar:     http://localhost:${PORT}/index.html`);
+        console.log(`Checkout:     http://localhost:${PORT}/checkout.html`);
+        console.log(`Admin Login:  http://localhost:${PORT}/admin-login.html`);
+        console.log(`Admin Stats:  http://localhost:${PORT}/admin-stats.html`);
+        console.log(`Admin Scan:   http://localhost:${PORT}/admin-scan.html`);
+        console.log(`Health API:   http://localhost:${PORT}/api/health`);
 
         console.log('\n--- Core Booking - Hieu ---');
 
-        console.log('✅ SQLite Database');
-        console.log('✅ GET /api/slots');
-        console.log('✅ POST /api/bookings');
+        console.log('- SQLite Database');
+        console.log('- GET /api/slots');
+        console.log('- POST /api/bookings');
 
         console.log('\n--- Payment ---');
 
         console.log(
             momo.mock
-                ? '⚠️ MoMo: chế độ GIẢ LẬP (MOMO_MOCK=true)'
-                : `💜 MoMo IPN URL: ${momo.ipnUrl}`
+                ? 'MoMo: chế độ GIẢ LẬP (MOMO_MOCK=true)'
+                : `MoMo IPN URL: ${momo.ipnUrl}`
         );
 
         console.log('==========================================\n');

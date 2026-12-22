@@ -27,7 +27,7 @@ const { getOrder } = require('../src/store/orderStore');
   const server = app.listen(PORT);
   const base = `http://127.0.0.1:${PORT}`;
   const { call, book, login } = makeClient(base);
-  const ok = (n) => console.log('✅', n);
+  const ok = (n) => console.log('OK', n);
   let hour = 7;
   const createOrder = async () => {
     const bookingId = await book({ hours: [`${String(hour++).padStart(2, '0')}:00`] }); // 1 slot cầu lông = 80.000
@@ -79,9 +79,9 @@ const { getOrder } = require('../src/store/orderStore');
     const all = (await call('GET', '/api/admin/orders?limit=200', null, { auth: true })).body;
     assert.equal(all.total, 82); ok('Tạo dữ liệu mẫu 2 lần vẫn đúng 80 đơn mẫu + 2 đơn thật');
 
-    console.log('\n🎉 Chế độ giả lập hoạt động');
+    console.log('\nChế độ giả lập hoạt động');
   } catch (e) {
-    console.error('❌ FAIL:', e); process.exitCode = 1;
+    console.error('FAIL:', e); process.exitCode = 1;
   } finally {
     server.close();
   }

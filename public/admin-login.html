@@ -167,7 +167,7 @@
 <nav class="navbar">
   <div class="navbar-inner">
     <a href="/index.html" class="navbar-brand">
-      <div class="logo-icon">⚡</div>
+      <div class="logo-icon">SB</div>
       <span>Smart<span class="brand-accent">Book</span></span>
     </a>
     <div class="navbar-links">
@@ -181,7 +181,7 @@
 <main class="login-main">
   <div class="login-wrapper">
     <div class="login-brand">
-      <div class="logo-mark">🛡️</div>
+      <div class="logo-mark">SB</div>
       <h1>Smart<span class="gradient-text">Book</span> Admin</h1>
       <p>Cổng quản lý thống kê doanh thu &amp; check-in vé QR</p>
     </div>
@@ -198,7 +198,7 @@
         <div class="form-group">
           <label class="form-label" for="username">Tên đăng nhập</label>
           <div class="input-wrap">
-            <span class="input-icon">👤</span>
+            <span class="input-icon"></span>
             <input class="form-input" type="text" id="username" placeholder="admin" autocomplete="username" required/>
           </div>
         </div>
@@ -206,9 +206,9 @@
         <div class="form-group">
           <label class="form-label" for="password">Mật khẩu</label>
           <div class="input-wrap">
-            <span class="input-icon">🔒</span>
+            <span class="input-icon"></span>
             <input class="form-input" type="password" id="password" placeholder="••••••••" autocomplete="current-password" required/>
-            <button type="button" class="toggle-pass" onclick="togglePassword()" id="toggleBtn" title="Hiện/ẩn mật khẩu">👁️</button>
+            <button type="button" class="toggle-pass" onclick="togglePassword()" id="toggleBtn" title="Hiện/ẩn mật khẩu">Hiện</button>
           </div>
         </div>
 
@@ -220,12 +220,12 @@
       <div class="divider-or">Lối tắt quản trị</div>
 
       <div class="quick-links">
-        <a href="/admin-stats.html" class="btn btn-outline btn-sm">📊 Thống kê</a>
-        <a href="/admin-scan.html" class="btn btn-ghost btn-sm">📷 Quét QR</a>
+        <a href="/admin-stats.html" class="btn btn-outline btn-sm">Thống kê</a>
+        <a href="/admin-scan.html" class="btn btn-ghost btn-sm">Quét QR</a>
       </div>
 
       <div class="login-footer-link">
-        <a href="/index.html">← Quay về trang đặt sân</a>
+        <a href="/index.html">Quay về trang đặt sân</a>
       </div>
     </div>
   </div>
@@ -241,11 +241,11 @@ function escapeHtml(str) {
 }
 
 function showToast(type, title, msg) {
-  const icons = { success: '✅', error: '❌', warning: '⚠️', info: 'ℹ️' };
+  const icons = { success: '✓', error: '✕', warning: '!', info: 'i' };
   const tc = document.getElementById('toastContainer');
   const t = document.createElement('div');
   t.className = `toast toast-${type}`;
-  t.innerHTML = `<div class="toast-icon">${icons[type] || '📢'}</div>
+  t.innerHTML = `<div class="toast-icon">${icons[type] || 'i'}</div>
     <div class="toast-body"><div class="toast-title">${escapeHtml(title)}</div><div class="toast-msg">${escapeHtml(msg)}</div></div>`;
   tc.appendChild(t);
   setTimeout(() => { t.classList.add('removing'); setTimeout(() => t.remove(), 350); }, 4000);
@@ -254,8 +254,8 @@ function showToast(type, title, msg) {
 function togglePassword() {
   const inp = document.getElementById('password');
   const btn = document.getElementById('toggleBtn');
-  if (inp.type === 'password') { inp.type = 'text'; btn.textContent = '🙈'; }
-  else { inp.type = 'password'; btn.textContent = '👁️'; }
+  if (inp.type === 'password') { inp.type = 'text'; btn.textContent = 'Ẩn'; }
+  else { inp.type = 'password'; btn.textContent = 'Hiện'; }
 }
 
 function setError(msg) {

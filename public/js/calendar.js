@@ -4,7 +4,7 @@ const VENUES = [
   {
     id: 'san-cau-long',
     name: 'Cầu lông',
-    icon: '🏸',
+    icon: '',
     unit: 'sân',
     price: 80000,
     location: 'Nhà thi đấu A · Q.3',
@@ -14,7 +14,7 @@ const VENUES = [
   {
     id: 'san-bong-da',
     name: 'Bóng đá',
-    icon: '⚽',
+    icon: '',
     unit: 'sân',
     price: 200000,
     location: 'Sân cỏ nhân tạo · Q.3',
@@ -24,7 +24,7 @@ const VENUES = [
   {
     id: 'san-bong-ro',
     name: 'Bóng rổ',
-    icon: '🏀',
+    icon: '',
     unit: 'sân',
     price: 120000,
     location: 'Nhà thi đấu B · Q.3',
@@ -34,7 +34,7 @@ const VENUES = [
   {
     id: 'phong-hop',
     name: 'Phòng họp',
-    icon: '💼',
+    icon: '',
     unit: 'phòng',
     price: 150000,
     location: 'Tầng 2 Khu văn phòng · Q.3',
@@ -97,12 +97,12 @@ function normalizeSlotStatus(raw) {
 }
 
 function showToast(type, title, msg) {
-  const icons = { success: '✅', error: '❌', warning: '⚠️', info: 'ℹ️' };
+  const icons = { success: '✓', error: '✕', warning: '!', info: 'i' };
   const tc = document.getElementById('toastContainer');
   if (!tc) return;
   const t = document.createElement('div');
   t.className = `toast toast-${type}`;
-  t.innerHTML = `<div class="toast-icon">${icons[type] || '📢'}</div>
+  t.innerHTML = `<div class="toast-icon">${icons[type] || 'i'}</div>
     <div class="toast-body"><div class="toast-title">${escapeHtml(title)}</div><div class="toast-msg">${escapeHtml(msg)}</div></div>`;
   tc.appendChild(t);
   setTimeout(() => { t.classList.add('removing'); setTimeout(() => t.remove(), 350); }, 3500);
@@ -175,7 +175,7 @@ function renderVenues() {
         </div>
         <div class="venue-body">
           <div class="venue-title-row">
-            <div class="venue-name">${v.icon} ${escapeHtml(v.name)}</div>
+            <div class="venue-name">${escapeHtml(v.name)}</div>
             <span class="venue-rating${pillClass}">${pillText}</span>
           </div>
           <div class="venue-meta">${escapeHtml(v.location)} · Theo giờ / ${escapeHtml(v.unit)}</div>
@@ -230,7 +230,7 @@ function selectVenue(id, scrollToSlots = false) {
   updateSummary();
   updateVenueLabel();
   fetchSlots();
-  showToast('info', 'Đã chọn địa điểm', `${state.selectedVenue.icon} ${state.selectedVenue.name} – ${formatMoney(state.selectedVenue.price)}đ/giờ`);
+  showToast('info', 'Đã chọn địa điểm', `${state.selectedVenue.name} – ${formatMoney(state.selectedVenue.price)}đ/giờ`);
   if (scrollToSlots) {
     const sec = document.getElementById('bookingSection');
     if (sec && window.innerWidth < 960) {
@@ -242,7 +242,7 @@ function selectVenue(id, scrollToSlots = false) {
 function updateVenueLabel() {
   const el = document.getElementById('venueLabel');
   if (el) {
-    el.textContent = `${state.selectedVenue.icon} ${state.selectedVenue.name} • ${state.selectedVenue.location} • ${formatMoney(state.selectedVenue.price)}đ/giờ`;
+    el.textContent = `${state.selectedVenue.name} • ${state.selectedVenue.location} • ${formatMoney(state.selectedVenue.price)}đ/giờ`;
   }
 }
 
@@ -251,7 +251,7 @@ function toggleMonthCalendar() {
   const btn = document.getElementById('toggleCalendarBtn');
   if (!drawer) return;
   const isOpen = drawer.classList.toggle('open');
-  if (btn) btn.textContent = isOpen ? '✕ Đóng lịch tháng' : '📅 Lịch tháng';
+  if (btn) btn.textContent = isOpen ? 'Đóng lịch tháng' : 'Lịch tháng';
 }
 
 function renderDateStrip() {
@@ -409,10 +409,10 @@ function renderTimeGrid() {
   if (state.loadError) {
     grid.innerHTML = `
       <div class="slots-error">
-        <div style="font-size:1.8rem;margin-bottom:8px;">⚠️</div>
+        
         <div style="font-weight:700;color:var(--text-primary);margin-bottom:4px;">Không tải được lịch đặt sân</div>
         <div style="font-size:0.85rem;margin-bottom:14px;">${escapeHtml(state.loadError)}</div>
-        <button class="btn btn-primary btn-sm" type="button" onclick="fetchSlots(true)">↻ Thử tải lại</button>
+        <button class="btn btn-primary btn-sm" type="button" onclick="fetchSlots(true)">Thử tải lại</button>
       </div>`;
     return;
   }
@@ -433,7 +433,7 @@ function renderTimeGrid() {
     let priceClass = 'available';
 
     if (isSelected) {
-      badge = '<span class="slot-badge selected">✓ Đã chọn</span>';
+      badge = '<span class="slot-badge selected">Đã chọn</span>';
     } else if (status === 'holding') {
       badge = '<span class="slot-badge holding">Đang giữ</span>';
       subText = 'Người khác giữ';
@@ -513,7 +513,7 @@ function updateSummary() {
   items.innerHTML = state.selectedSlots.map((s) => `
     <div class="summary-item">
       <div>
-        <div class="si-label">${state.selectedVenue.icon} ${escapeHtml(state.selectedVenue.name)}</div>
+        <div class="si-label">${escapeHtml(state.selectedVenue.name)}</div>
         <div style="font-size:0.78rem;color:var(--text-muted);">${escapeHtml(formatDateVi(state.selectedDate))} • ${s.start}–${s.end}</div>
       </div>
       <div style="display:flex;align-items:center;gap:8px;">
