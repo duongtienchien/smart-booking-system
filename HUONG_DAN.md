@@ -48,12 +48,12 @@ Tài khoản/thẻ test: xem trang developers.momo.vn mục "Test instructions".
 | POST | `/api/payment/create-momo` | `{ bookingId }` (mã từ `POST /api/bookings`) → `{ orderId, amount, payUrl, qrCodeUrl, deeplink }`. **Số tiền tính từ DB** (giá sân × số slot), `amount` client gửi lên bị bỏ qua |
 | GET | `/api/payment/status/:orderId` | `{ status: PENDING/PAID/FAILED/CHECKED_IN, emailSent }` — dùng để polling |
 | GET | `/api/qr/:orderId` | ảnh QR vé (data URL), chỉ khi đã PAID |
-| POST | `/api/checkin` 🔐 | `{ token }` = chuỗi đọc từ QR, gửi nguyên văn → `result: OK / ALREADY_USED / NOT_PAID / INVALID / EXPIRED / NOT_FOUND` |
-| POST | `/api/ticket/resend/:orderId` 🔐 | gửi lại vé |
+| POST | `/api/checkin` (admin) | `{ token }` = chuỗi đọc từ QR, gửi nguyên văn → `result: OK / ALREADY_USED / NOT_PAID / INVALID / EXPIRED / NOT_FOUND` |
+| POST | `/api/ticket/resend/:orderId` (admin) | gửi lại vé |
 | POST | `/api/ticket/send-test` | gửi mail thử (tắt khi `NODE_ENV=production`) |
-| GET | `/api/payment/momo-query/:orderId` 🔐 | hỏi thẳng MoMo trạng thái (debug) |
+| GET | `/api/payment/momo-query/:orderId` (admin) | hỏi thẳng MoMo trạng thái (debug) |
 
-🔐 = cần header `Authorization: Bearer <token admin>`. Các trang admin đã tự gắn qua `public/js/adminAuth.js` (`AdminAuth.fetch(...)`).
+(admin) = cần header `Authorization: Bearer <token admin>`. Các trang admin đã tự gắn qua `public/js/adminAuth.js` (`AdminAuth.fetch(...)`).
 
 **Scanner của Sơn:** QR giờ là một chuỗi JWT, không phải JSON, nên bỏ `JSON.parse` và `MOCK_VALID_TICKETS`,
 gửi chuỗi quét được lên `POST /api/checkin`.
@@ -68,10 +68,10 @@ Mở `http://localhost:3000/admin-stats.html`.
 | Method | URL | Ghi chú |
 |---|---|---|
 | POST | `/api/admin/login` | `{ username, password }` → `{ token }` (hạn 8 giờ). Sai 5 lần → khoá IP 15 phút |
-| GET | `/api/admin/me` 🔐 | kiểm tra token còn hạn |
-| GET | `/api/admin/stats?days=7` 🔐 | `summary`, `byStatus`, `revenueByDay`, `byVenue` |
-| GET | `/api/admin/orders?status=&q=&limit=50` 🔐 | danh sách đơn, mới nhất trước |
-| POST | `/api/admin/demo-data` 🔐 | tạo 80 đơn mẫu (chỉ dev); bấm lại thì thay bộ mẫu cũ, không đụng đơn thật |
+| GET | `/api/admin/me` (admin) | kiểm tra token còn hạn |
+| GET | `/api/admin/stats?days=7` (admin) | `summary`, `byStatus`, `revenueByDay`, `byVenue` |
+| GET | `/api/admin/orders?status=&q=&limit=50` (admin) | danh sách đơn, mới nhất trước |
+| POST | `/api/admin/demo-data` (admin) | tạo 80 đơn mẫu (chỉ dev); bấm lại thì thay bộ mẫu cũ, không đụng đơn thật |
 
 Giao diện dùng đúng màu/font trong `style.css` của Sơn; Sơn có thể chuyển trang này sang thư mục `public/` chung.
 

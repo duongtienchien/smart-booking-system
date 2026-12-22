@@ -22,12 +22,12 @@ function escapeHtml(str) {
 }
 
 function showToast(type, title, msg) {
-  const icons = { success: '✅', error: '❌', warning: '⚠️', info: 'ℹ️' };
+  const icons = { success: '✓', error: '✕', warning: '!', info: 'i' };
   const tc = document.getElementById('toastContainer');
   if (!tc) return;
   const t = document.createElement('div');
   t.className = `toast toast-${type}`;
-  t.innerHTML = `<div class="toast-icon">${icons[type] || '📢'}</div>
+  t.innerHTML = `<div class="toast-icon">${icons[type] || 'i'}</div>
     <div class="toast-body"><div class="toast-title">${escapeHtml(title)}</div><div class="toast-msg">${escapeHtml(msg)}</div></div>`;
   tc.appendChild(t);
   setTimeout(() => { t.classList.add('removing'); setTimeout(() => t.remove(), 350); }, 4000);
@@ -160,7 +160,7 @@ async function toggleFlash() {
   try {
     flashOn = !flashOn;
     await html5QrCode.applyVideoConstraints({ advanced: [{ torch: flashOn }] });
-    document.getElementById('flashBtn').textContent = flashOn ? '💡' : '🔦';
+    document.getElementById('flashBtn').textContent = flashOn ? 'Tắt đèn' : 'Bật đèn';
     showToast('info', flashOn ? 'Đèn flash đã bật' : 'Đèn flash đã tắt', '');
   } catch {
     flashOn = !flashOn;
@@ -302,12 +302,12 @@ async function processQRCode(raw) {
 
 function resetScanResult() {
   document.getElementById('scanResultArea').innerHTML =
-    '<div class="scanner-placeholder"><div class="ph-icon">🔍</div><div style="font-weight:700;color:var(--text-primary);">Sẵn sàng quét mã tiếp theo</div><div style="font-size:0.82rem;margin-top:4px;">Đưa mã QR vé vào camera hoặc tải ảnh QR</div></div>';
+    '<div class="scanner-placeholder"><div class="ph-icon">QR</div><div style="font-weight:700;color:var(--text-primary);">Sẵn sàng quét mã tiếp theo</div><div style="font-size:0.82rem;margin-top:4px;">Đưa mã QR vé vào camera hoặc tải ảnh QR</div></div>';
 }
 
 function showScanResult(type, code, data, statusText) {
   const area = document.getElementById('scanResultArea');
-  const icons  = { success: '✅', error: '❌', warning: '⚠️', info: '⏳' };
+  const icons  = { success: '✓', error: '✕', warning: '!', info: '…' };
   const titles = {
     success: 'Check-in thành công!',
     error:   'Không hợp lệ!',
@@ -361,12 +361,12 @@ function showScanResult(type, code, data, statusText) {
   }
 
   const confirmBtn = type === 'success'
-    ? '<button class="btn btn-success w-full btn-sm" type="button" style="margin-top:14px;" onclick="resetScanResult()">✓ Xác nhận &amp; Quét tiếp</button>'
+    ? '<button class="btn btn-success w-full btn-sm" type="button" style="margin-top:14px;" onclick="resetScanResult()">Xác nhận &amp; Quét tiếp</button>'
     : '';
 
   area.innerHTML = `
     <div class="scan-result ${type}">
-      <div class="scan-status-icon">${icons[type] || '📢'}</div>
+      <div class="scan-status-icon">${icons[type] || 'i'}</div>
       <div class="scan-status-title">${escapeHtml(statusText || titles[type])}</div>
       <div style="text-align:center;margin-top:4px;font-size:0.8rem;color:var(--text-muted);">${formatTime(new Date())}</div>
       ${details}
@@ -391,7 +391,7 @@ function renderHistory() {
   list.innerHTML = '<div class="history-list">' + scanHistory.slice(0, 15).map((h) => {
     const t = new Date(h.time);
     return `<div class="history-item">
-      <div class="history-icon ${h.success ? 'success' : 'error'}">${h.success ? '✅' : '❌'}</div>
+      <div class="history-icon ${h.success ? 'success' : 'error'}">${h.success ? '✓' : '✕'}</div>
       <div style="min-width:0;flex:1;">
         <div class="history-code" style="word-break:break-all;">${escapeHtml(h.code)}</div>
         <div class="history-meta">${escapeHtml(h.desc)}</div>

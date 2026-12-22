@@ -161,7 +161,7 @@
 <nav class="navbar">
   <div class="navbar-inner">
     <a href="/index.html" class="navbar-brand">
-      <div class="logo-icon">⚡</div>
+      <div class="logo-icon">SB</div>
       <span>Smart<span class="brand-accent">Book</span></span>
     </a>
     <div class="navbar-links">
@@ -186,7 +186,7 @@
         <button data-days="14" aria-pressed="false">14 ngày</button>
         <button data-days="30" aria-pressed="false">30 ngày</button>
       </div>
-      <button class="btn btn-ghost btn-sm" id="refreshBtn">↻ Làm mới</button>
+      <button class="btn btn-ghost btn-sm" id="refreshBtn">Làm mới</button>
       <span class="updated" id="updated"></span>
     </div>
   </div>
@@ -230,10 +230,10 @@
 <script>
 'use strict';
 const STATUS = {
-  PENDING:    { label: 'Chờ thanh toán', icon: '⏳', color: '#B45309', bg: '#FEF3C7' },
-  PAID:       { label: 'Đã thanh toán',  icon: '💳', color: '#0369A1', bg: '#E0F2FE' },
-  CHECKED_IN: { label: 'Đã check-in',    icon: '✅', color: '#009952', bg: '#E6F8EF' },
-  FAILED:     { label: 'Thất bại',       icon: '✖',  color: '#B91C1C', bg: '#FEE2E2' },
+  PENDING:    { label: 'Chờ thanh toán', icon: '…', color: '#B45309', bg: '#FEF3C7' },
+  PAID:       { label: 'Đã thanh toán',  icon: '₫', color: '#0369A1', bg: '#E0F2FE' },
+  CHECKED_IN: { label: 'Đã check-in',    icon: '✓', color: '#009952', bg: '#E6F8EF' },
+  FAILED:     { label: 'Thất bại',       icon: '✕',  color: '#B91C1C', bg: '#FEE2E2' },
 };
 let days = 7;
 
@@ -374,9 +374,9 @@ async function loadOrders() {
         <td><strong style="color:var(--text-primary);">${esc(o.customerName)}</strong><div class="muted">${esc(o.email)}</div></td>
         <td>${esc(o.itemName)}</td>
         <td class="num">${vnd(o.amount)}</td>
-        <td><span class="pill" style="background:${s.bg};color:${s.color}">${s.icon} ${s.label}</span></td>
+        <td><span class="pill" style="background:${s.bg};color:${s.color}">${s.label}</span></td>
         <td class="muted">${dt(o.createdAt)}</td>
-        <td>${o.emailSent ? '✅' : '<span class="muted">—</span>'}</td>
+        <td>${o.emailSent ? 'Đã gửi' : '<span class="muted">—</span>'}</td>
       </tr>`; }).join('')}</tbody></table>
     ${data.total > data.orders.length ? `<div class="muted" style="margin-top:8px;">Hiển thị ${data.orders.length}/${data.total} đơn</div>` : ''}`;
 }

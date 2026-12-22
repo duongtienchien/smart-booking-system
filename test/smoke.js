@@ -43,7 +43,7 @@ const signIpn = (d) => {
   const server = app.listen(0);
   const base = `http://127.0.0.1:${server.address().port}`;
   const { call, book, login } = makeClient(base);
-  const ok = (name) => console.log('✅', name);
+  const ok = (name) => console.log('OK', name);
   const bookingStatus = (code) =>
     [...new Set(db.prepare('SELECT status FROM bookings WHERE booking_code = ?').all(code).map((r) => r.status))].join(',');
 
@@ -152,9 +152,9 @@ const signIpn = (d) => {
     r = await login();
     assert.equal(r.status, 429); ok('Sai 5 lần → khoá đăng nhập, kể cả mật khẩu đúng');
 
-    console.log('\n🎉 Tất cả test đều qua');
+    console.log('\nTất cả test đều qua');
   } catch (e) {
-    console.error('❌ FAIL:', e);
+    console.error('FAIL:', e);
     process.exitCode = 1;
   } finally {
     server.close();

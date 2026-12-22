@@ -352,7 +352,7 @@
 <nav class="navbar">
   <div class="navbar-inner">
     <a href="/index.html" class="navbar-brand">
-      <div class="logo-icon">⚡</div>
+      <div class="logo-icon">SB</div>
       <span>Smart<span class="brand-accent">Book</span></span>
     </a>
     <div class="navbar-links">
@@ -366,12 +366,12 @@
 <header class="checkout-header">
   <div class="container checkout-header-inner">
     <div>
-      <a href="/index.html" style="font-size:0.84rem;font-weight:600;display:inline-block;margin-bottom:6px;">← Quay lại chọn sân</a>
+      <a href="/index.html" style="font-size:0.84rem;font-weight:600;display:inline-block;margin-bottom:6px;">Quay lại chọn sân</a>
       <h1>Thanh toán &amp; <span class="gradient-text">Xác nhận đặt sân</span></h1>
     </div>
     <div class="step-bar">
       <div class="step-item done">
-        <div class="step-num">✓</div>
+        <div class="step-num">1</div>
         <div class="step-label">Chọn Sân &amp; Giờ</div>
       </div>
       <div class="step-connector done"></div>
@@ -390,19 +390,19 @@
 
 <main class="container">
   <div class="glass-card empty-order" id="emptyOrderCard" style="display:none;">
-    <div style="font-size:2.8rem;margin-bottom:10px;">🛒</div>
+    
     <h2 style="margin-bottom:8px;">Chưa có đơn đặt sân nào</h2>
     <p style="font-size:0.9rem;color:var(--text-muted);margin-bottom:22px;">Vui lòng quay lại trang lịch để chọn sân và khung giờ trống trước khi thanh toán.</p>
-    <a href="/index.html" class="btn btn-primary btn-lg">← Quay lại chọn sân &amp; khung giờ</a>
+    <a href="/index.html" class="btn btn-primary btn-lg">Quay lại chọn sân &amp; khung giờ</a>
   </div>
 
   <div class="checkout-grid" id="checkoutGrid">
     <div style="display:flex;flex-direction:column;gap:20px;">
       <div class="alert-banner" id="slotAlertBanner" role="alert">
-        <div class="alert-banner-title" id="slotAlertTitle">⚠️ Khung giờ không còn khả dụng</div>
+        <div class="alert-banner-title" id="slotAlertTitle">Khung giờ không còn khả dụng</div>
         <div class="alert-banner-msg" id="slotAlertMsg"></div>
         <div style="margin-top:12px;">
-          <a href="/index.html" class="btn btn-danger btn-sm" onclick="localStorage.removeItem('smartbook_pending')">← Chọn khung giờ khác</a>
+          <a href="/index.html" class="btn btn-danger btn-sm" onclick="localStorage.removeItem('smartbook_pending')">Chọn khung giờ khác</a>
         </div>
       </div>
 
@@ -445,7 +445,7 @@
           </div>
           <div class="pay-card" data-method="cash" onclick="selectPayMethod(this,'cash')">
             <div class="pay-radio"></div>
-            <div class="pay-logo pay-logo-cash">💵</div>
+            <div class="pay-logo pay-logo-cash">₫</div>
             <div>
               <div class="pay-label">Thanh toán tại sân</div>
               <div class="pay-desc">Lưu mã đặt sân và thanh toán trực tiếp tại quầy lễ tân</div>
@@ -475,7 +475,7 @@
       <div class="glass-card order-card">
         <div class="order-header">Chi tiết đơn đặt sân</div>
         <div class="order-venue" id="orderVenue">
-          <div class="order-venue-icon" id="orderIcon">🏟️</div>
+          <div class="order-venue-icon" id="orderIcon"></div>
           <div>
             <div style="font-weight:700;color:var(--text-primary);" id="orderVenueName">Đang tải...</div>
             <div style="font-size:0.82rem;color:var(--text-muted);" id="orderDate"></div>
@@ -493,7 +493,7 @@
         </div>
 
         <div class="countdown-box">
-          <div class="countdown-label">⏳ Thời gian giữ chỗ còn lại (5 phút)</div>
+          <div class="countdown-label">Thời gian giữ chỗ còn lại (5 phút)</div>
           <div class="countdown-timer" id="countdownTimer">05:00</div>
           <div class="progress-bar-wrap" style="margin-top:10px;">
             <div class="progress-bar-fill" id="countdownBar" style="width:100%;"></div>
@@ -533,7 +533,7 @@
     </div>
 
     <div style="display:flex;gap:10px;margin-top:18px;">
-      <button class="btn btn-ghost w-full" type="button" onclick="copyBookingCode()">📋 Sao chép mã</button>
+      <button class="btn btn-ghost w-full" type="button" onclick="copyBookingCode()">Sao chép mã</button>
       <button class="btn btn-primary w-full" type="button" onclick="closeModal();window.location.href='/index.html'">Đặt lịch khác</button>
     </div>
   </div>

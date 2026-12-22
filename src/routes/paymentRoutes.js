@@ -304,7 +304,7 @@ router.get('/momo-return', async (req, res) => {
 
         return page(
             '#e74c3c',
-            '❌ Liên kết không hợp lệ',
+            'Liên kết không hợp lệ',
             '<p>Chữ ký không đúng.</p>'
         );
     }
@@ -343,7 +343,7 @@ router.get('/momo-return', async (req, res) => {
 
             return page(
                 '#e67e22',
-                '⚠️ Không tìm thấy đơn',
+                'Không tìm thấy đơn',
                 `<p>Mã: ${code}</p>`
             );
         }
@@ -356,7 +356,7 @@ router.get('/momo-return', async (req, res) => {
 
             return page(
                 '#27ae60',
-                '🎉 Thanh toán MoMo thành công!',
+                'Thanh toán MoMo thành công',
                 `
                     <p>
                         Mã đặt lịch:
@@ -390,7 +390,7 @@ router.get('/momo-return', async (req, res) => {
 
             return page(
                 '#e67e22',
-                '⚠️ Thanh toán sau khi hết hạn giữ chỗ',
+                'Thanh toán sau khi hết hạn giữ chỗ',
                 `
                     <p>Mã đơn: <strong>${code}</strong></p>
 
@@ -411,7 +411,7 @@ router.get('/momo-return', async (req, res) => {
 
             return page(
                 '#e67e22',
-                '⏳ Đang chờ xác nhận thanh toán',
+                'Đang chờ xác nhận thanh toán',
                 '<p>Vui lòng tải lại trang để kiểm tra kết quả.</p>'
             );
         }
@@ -419,7 +419,7 @@ router.get('/momo-return', async (req, res) => {
         // Thanh toan that bai
         return page(
             '#e74c3c',
-            '❌ Thanh toán thất bại hoặc đã bị hủy!',
+            'Thanh toán thất bại hoặc đã bị hủy',
             `
                 <p>
                     Mã lỗi:
@@ -437,7 +437,7 @@ router.get('/momo-return', async (req, res) => {
 
         return page(
             '#e67e22',
-            '⚠️ Chưa xác nhận được thanh toán',
+            'Chưa xác nhận được thanh toán',
             '<p>Vui lòng tải lại trang sau ít phút.</p>'
         );
     }
